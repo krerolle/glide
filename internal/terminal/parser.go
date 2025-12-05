@@ -2,6 +2,7 @@ package terminal
 
 import (
 	"strconv"
+	"unicode/utf8"
 )
 
 // Parser states
@@ -11,15 +12,18 @@ const (
 	stateCSI
 	stateCSIParam
 	stateOSC
+	stateUTF8 // accumulating UTF-8 bytes
 )
 
 // ANSIParser parses ANSI escape sequences.
 type ANSIParser struct {
-	terminal *Terminal
-	state    int
-	params   []int
-	param    string
-	oscData  string
+	terminal  *Terminal
+	state     int
+	params    []int
+	param     string
+	oscData   string
+	utf8Buf   []byte // buffer for UTF-8 multi-byte sequences
+	utf8Need  int    // number of bytes needed to complete UTF-8 sequence
 }
 
 // NewANSIParser creates a new ANSI parser for a terminal.
@@ -28,11 +32,27 @@ func NewANSIParser(t *Terminal) *ANSIParser {
 		terminal: t,
 		state:    stateGround,
 		params:   make([]int, 0, 8),
+		utf8Buf:  make([]byte, 0, 4),
 	}
 }
 
 // ProcessByte processes a single byte of terminal output.
 func (p *ANSIParser) ProcessByte(b byte) {
+	// If we're accumulating UTF-8 bytes
+	if p.state == stateUTF8 {
+		p.utf8Buf = append(p.utf8Buf, b)
+		if len(p.utf8Buf) >= p.utf8Need {
+			// We have all the bytes, decode the rune
+			r, _ := utf8.DecodeRune(p.utf8Buf)
+			if r != utf8.RuneError {
+				p.terminal.putChar(r)
+			}
+			p.utf8Buf = p.utf8Buf[:0]
+			p.state = stateGround
+		}
+		return
+	}
+
 	switch p.state {
 	case stateGround:
 		p.handleGround(b)
@@ -61,10 +81,40 @@ func (p *ANSIParser) handleGround(b byte) {
 	case 0x1B: // ESC
 		p.state = stateEscape
 	default:
-		if b >= 0x20 {
+		if b >= 0x20 && b < 0x80 {
+			// ASCII printable character
 			p.terminal.putChar(rune(b))
+		} else if b >= 0xC0 {
+			// Start of UTF-8 multi-byte sequence
+			p.utf8Buf = p.utf8Buf[:0]
+			p.utf8Buf = append(p.utf8Buf, b)
+			p.utf8Need = utf8ByteCount(b)
+			if p.utf8Need > 1 {
+				p.state = stateUTF8
+			} else {
+				// Invalid UTF-8 start byte, ignore
+				p.utf8Buf = p.utf8Buf[:0]
+			}
 		}
+		// Bytes 0x80-0xBF are continuation bytes, ignore if not in UTF-8 state
 	}
+}
+
+// utf8ByteCount returns the expected byte count for a UTF-8 sequence
+// based on the first byte.
+func utf8ByteCount(b byte) int {
+	if b < 0x80 {
+		return 1
+	} else if b < 0xC0 {
+		return 0 // continuation byte, invalid as start
+	} else if b < 0xE0 {
+		return 2
+	} else if b < 0xF0 {
+		return 3
+	} else if b < 0xF8 {
+		return 4
+	}
+	return 0 // invalid
 }
 
 // handleEscape handles bytes after ESC.
