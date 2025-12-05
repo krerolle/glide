@@ -152,27 +152,28 @@
 **Purpose**: Fix critical issues found during testing phases 1-5
 
 ### Chord Keybinding Fixes
-- [x] T551 Change default prefix from Ctrl+G to Ctrl+B (Ctrl+G conflicts with VS Code "Go to Line")
-- [x] T552 Fix `isPrefix()` to correctly detect Ctrl+Letter keys via tcell.KeyCtrlX
-- [x] T553 Support VS Code style: Ctrl stays pressed for entire chord (Ctrl+B, Ctrl+T without releasing)
+- [ ] T551 Change default prefix from Ctrl+G to Ctrl+B (Ctrl+G conflicts with VS Code "Go to Line")
+- [ ] T552 Fix `isPrefix()` to correctly detect Ctrl+Letter keys via tcell.KeyCtrlX
+- [ ] T553 Document: User must RELEASE Ctrl after prefix, then press action key (screen/tmux model)
+- [ ] T554 Add debug logging option for chord state transitions
 
 ### Mouse Selection Rewrite
-- [x] T555 Single click: only clear current selection, no visible cursor/block, no cursor move
-- [x] T556 Fix drag detection - use ButtonMask instead of time-based heuristic
-- [x] T557 Fix double-click word selection
-- [x] T558 Fix triple-click line selection
-- [x] T559 Fix bug: first click shows block, subsequent clicks extend selection (should not happen)
+- [ ] T555 Fix OnMouseDown to properly clear previous selection
+- [ ] T556 Fix drag detection - use ButtonMask instead of time-based heuristic
+- [ ] T557 Fix double-click word selection
+- [ ] T558 Fix triple-click line selection
+- [ ] T559 Remove spurious block/selection artifacts
 
 ### Clipboard Fixes (WSL/Windows)
-- [x] T560 Detect WSL environment and use clip.exe/powershell for clipboard (Windows clipboard)
-- [x] T561 Right-click = paste only (no context menu)
-- [x] T562 Auto-copy to clipboard on mouse release after selection (since xterm.js can't do it in raw mode)
-- [x] T563 Investigate: Can we let xterm.js handle selection/clipboard instead of Glide? → NO: raw mouse mode captures all events, Glide must handle selection
+- [ ] T560 Detect WSL environment and use clip.exe/powershell for clipboard
+- [ ] T561 Implement right-click paste (instead of middle-click)
+- [ ] T562 Test and fix clipboard copy on selection release
+- [ ] T563 Add fallback clipboard methods if xclip not available
 
 ### Scroll Improvements
-- [x] T564 Fix Shift+PageUp/Down (should work - likely implementation bug, not VS Code capture) → Code is correct, xterm.js may intercept keys
-- [x] T565 Add scroll indicator in top-right corner: "[50/100]" format (current line / total lines)
-- [x] T566 Remove scrollbar character, use only the line indicator
+- [ ] T564 Add Ctrl+Shift+PageUp/Down as alternative scroll keys (avoid VS Code conflicts)
+- [ ] T565 Add line count indicator in status bar: "Line X/Y" when scrolled
+- [ ] T566 Remove scrollbar, show only line indicator
 
 ### Testing
 - [ ] T567 Manual test: Ctrl+B prefix works in VS Code terminal
@@ -180,6 +181,32 @@
 - [ ] T569 Manual test: Right-click pastes clipboard content
 - [ ] T570 Manual test: Double-click selects word
 - [ ] T571 Manual test: Triple-click selects line
+
+---
+
+## Phase 5.6: Iterative Bug Fixes (Round 2) 🔧
+
+**Purpose**: Address remaining issues found during Phase 5.5 testing
+
+### Chord Keybinding Fixes (Round 2)
+
+**Root Cause**: `DefaultChordConfig()` returns hardcoded `'g'`, but gui.go never parses `cfg.Keybindings.Chord.Prefix` to use `'b'`
+
+- [x] T572 Fix `DefaultChordConfig()` to return `'b'` instead of `'g'`
+- [x] T573 Parse `cfg.Keybindings.Chord.Prefix` string in gui.go and update ChordConfig accordingly
+- [x] T574 Add helper function `ParsePrefixString(s string) (tcell.Key, rune, tcell.ModMask)` to convert "ctrl+b" format
+- [x] T575 Add debug mode: log all key events to stderr when `GLIDE_DEBUG=1` env var is set
+- [ ] T576 Manual test: Verify `Ctrl+B-` indicator appears in status bar after pressing Ctrl+B
+- [ ] T577 Manual test: Verify `Ctrl+B, Ctrl+T` (keep Ctrl pressed) creates new tab (only supported mode)
+
+### Mouse Selection Fixes (Round 2)
+*Tasks to be defined after Q&A with user*
+
+### Clipboard Fixes (Round 2)
+*Tasks to be defined after Q&A with user*
+
+### Scroll Fixes (Round 2)
+*Tasks to be defined after Q&A with user*
 
 ---
 

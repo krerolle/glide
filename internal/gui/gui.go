@@ -2,6 +2,7 @@ package gui
 
 import (
 	"fmt"
+	"os"
 	"sync"
 	"time"
 
@@ -16,6 +17,16 @@ import (
 	"github.com/glide-term/glide/internal/tabs"
 	"github.com/glide-term/glide/internal/terminal"
 )
+
+// debugMode is true when GLIDE_DEBUG=1 environment variable is set
+var debugMode = os.Getenv("GLIDE_DEBUG") == "1"
+
+// debugLog logs a message to stderr if debug mode is enabled
+func debugLog(format string, args ...interface{}) {
+	if debugMode {
+		fmt.Fprintf(os.Stderr, "[GLIDE_DEBUG] "+format+"\n", args...)
+	}
+}
 
 // Gui is the main GUI controller for the tab-based terminal.
 type Gui struct {
@@ -122,6 +133,9 @@ func New(opts Options) (*Gui, error) {
 
 	// Create chord handler for prefix-based keybindings
 	chordCfg := keybindings.DefaultChordConfig()
+	if cfg.Keybindings.Chord.Prefix != "" {
+		chordCfg.PrefixKey, chordCfg.PrefixRune, chordCfg.PrefixMod = keybindings.ParsePrefixString(cfg.Keybindings.Chord.Prefix)
+	}
 	if cfg.Keybindings.Chord.Timeout > 0 {
 		chordCfg.Timeout = time.Duration(cfg.Keybindings.Chord.Timeout) * time.Millisecond
 	}
@@ -346,14 +360,18 @@ func (g *Gui) handleKeyEvent(ev *tcell.EventKey) {
 	r := ev.Rune()
 	mod := ev.Modifiers()
 
+	debugLog("KeyEvent: key=%v rune=%q mod=%v", key, r, mod)
+
 	// Handle direct keybindings (Shift+Arrow for tab navigation)
 	if g.handleDirectKeybinding(ev) {
+		debugLog("  -> handled by direct keybinding")
 		g.Refresh()
 		return
 	}
 
 	// Process through chord handler
 	result, action := g.chordHandler.HandleKey(key, r, mod)
+	debugLog("  -> chord result=%v action=%q", result, action)
 
 	switch result {
 	case keybindings.ChordResultConsumed:

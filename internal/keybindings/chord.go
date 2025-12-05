@@ -1,6 +1,7 @@
 package keybindings
 
 import (
+	"strings"
 	"sync"
 	"time"
 
@@ -48,11 +49,11 @@ type ChordConfig struct {
 	Timeout    time.Duration
 }
 
-// DefaultChordConfig returns the default chord configuration (Ctrl+G prefix).
+// DefaultChordConfig returns the default chord configuration (Ctrl+B prefix).
 func DefaultChordConfig() ChordConfig {
 	return ChordConfig{
 		PrefixKey:  tcell.KeyRune,
-		PrefixRune: 'g',
+		PrefixRune: 'b',
 		PrefixMod:  tcell.ModCtrl,
 		Timeout:    500 * time.Millisecond,
 	}
@@ -280,4 +281,33 @@ func (h *ChordHandler) PrefixString() string {
 		prefix += string(h.prefixRune - 'a' + 'A')
 	}
 	return prefix
+}
+
+// ParsePrefixString parses a prefix string like "ctrl+b" into tcell components.
+// Returns the key, rune, and modifier mask.
+func ParsePrefixString(s string) (tcell.Key, rune, tcell.ModMask) {
+	s = strings.ToLower(s)
+	var mod tcell.ModMask
+
+	// Parse modifiers
+	if strings.Contains(s, "ctrl+") {
+		mod |= tcell.ModCtrl
+		s = strings.Replace(s, "ctrl+", "", 1)
+	}
+	if strings.Contains(s, "alt+") {
+		mod |= tcell.ModAlt
+		s = strings.Replace(s, "alt+", "", 1)
+	}
+	if strings.Contains(s, "shift+") {
+		mod |= tcell.ModShift
+		s = strings.Replace(s, "shift+", "", 1)
+	}
+
+	// Remaining string should be the key
+	if len(s) == 1 {
+		return tcell.KeyRune, rune(s[0]), mod
+	}
+
+	// Default to 'b' if parsing fails
+	return tcell.KeyRune, 'b', mod
 }
