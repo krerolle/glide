@@ -234,7 +234,7 @@
 
 - [x] T585 Fix auto-scroll on input: should scroll to bottom when typing, not just 1 line down → reset scrollOffset in Write()
 - [x] T586 Pad scroll indicator with spaces for fixed width: `[  5/100]` instead of `[5/100]`
-- [ ] T587 Add alternative scroll keybindings (Ctrl+B,Ctrl+U / Ctrl+B,Ctrl+D for page up/down?)
+- [x] T587 Add alternative scroll keybindings (Ctrl+B,Ctrl+U / Ctrl+B,Ctrl+D for page up/down)
 
 ---
 

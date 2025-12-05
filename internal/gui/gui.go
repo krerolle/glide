@@ -160,6 +160,8 @@ func New(opts Options) (*Gui, error) {
 	chordHandler.Bind('q', "quit", "Quit Glide")
 	chordHandler.Bind('h', "move_tab_left", "Move tab left")
 	chordHandler.Bind('l', "move_tab_right", "Move tab right")
+	chordHandler.Bind('u', "scroll_page_up", "Scroll page up")
+	chordHandler.Bind('d', "scroll_page_down", "Scroll page down")
 	// chordHandler.Bind('r', "rename_tab", "Rename tab") // TODO: not implemented yet
 
 	g := &Gui{
