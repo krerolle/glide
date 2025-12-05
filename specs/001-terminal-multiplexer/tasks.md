@@ -71,6 +71,7 @@ Based on plan.md structure:
 - [ ] T024 [US1] Implement horizontal split operation in internal/layout/split.go
 - [ ] T025 [US1] Implement vertical split operation in internal/layout/split.go
 - [ ] T026 [US1] Implement pane close with layout reorganization in internal/layout/split.go
+- [ ] T026b [US1] Implement pane resize via keyboard shortcuts in internal/layout/split.go (FR-003)
 - [ ] T027 [US1] Write unit tests for layout tree in internal/layout/tree_test.go
 - [ ] T028 [P] [US1] Implement pane view with PTY integration in internal/views/pane.go
 - [ ] T029 [US1] Implement pane input handling (keyboard to PTY) in internal/views/pane.go
@@ -85,6 +86,7 @@ Based on plan.md structure:
 - [ ] T038 [US1] Implement pane navigation actions (left/right/up/down) in internal/keybindings/actions.go
 - [ ] T039 [US1] Implement split actions in internal/keybindings/actions.go
 - [ ] T040 [US1] Implement close pane action in internal/keybindings/actions.go
+- [ ] T040b [US1] Implement resize pane actions (grow/shrink H/V) in internal/keybindings/actions.go (FR-003)
 - [ ] T041 [US1] Wire up GUI initialization in cmd/glide/main.go
 - [ ] T042 [US1] Write integration test for multi-pane in tests/integration/pane_test.go
 
@@ -323,14 +325,14 @@ US3 waits for US2 scrollback integration
 |-------|-------|-----------------|
 | Setup | 5 | 2h |
 | Foundational | 16 | 24h |
-| US1 (Panes) | 21 | 32h |
+| US1 (Panes) | 23 | 34h |
 | US2 (Scroll) | 10 | 16h |
 | US3 (Copy) | 16 | 24h |
 | US4 (Session) | 11 | 16h |
 | US5 (Config) | 10 | 16h |
 | US6 (Visual) | 7 | 8h |
 | Polish | 9 | 12h |
-| **Total** | **105** | **~150h** |
+| **Total** | **107** | **~152h** |
 
 ---
 

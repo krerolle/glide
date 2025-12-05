@@ -71,8 +71,7 @@ internal/
 │   └── manager_test.go
 ├── layout/
 │   ├── tree.go          # Binary tree layout structure
-│   ├── split.go         # Split operations (horizontal/vertical)
-│   ├── resize.go        # Pane resize logic
+│   ├── split.go         # Split operations (horizontal/vertical) + resize logic
 │   └── tree_test.go
 ├── keybindings/
 │   ├── registry.go      # Keybinding registration
