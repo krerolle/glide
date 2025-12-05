@@ -20,11 +20,23 @@ import (
 
 // debugMode is true when GLIDE_DEBUG=1 environment variable is set
 var debugMode = os.Getenv("GLIDE_DEBUG") == "1"
+var debugFile *os.File
 
-// debugLog logs a message to stderr if debug mode is enabled
-func debugLog(format string, args ...interface{}) {
+func init() {
 	if debugMode {
-		fmt.Fprintf(os.Stderr, "[GLIDE_DEBUG] "+format+"\n", args...)
+		var err error
+		debugFile, err = os.OpenFile("/tmp/glide-debug.log", os.O_CREATE|os.O_WRONLY|os.O_APPEND, 0644)
+		if err != nil {
+			debugFile = nil
+		}
+	}
+}
+
+// debugLog logs a message to /tmp/glide-debug.log if debug mode is enabled
+func debugLog(format string, args ...interface{}) {
+	if debugMode && debugFile != nil {
+		fmt.Fprintf(debugFile, "[GLIDE_DEBUG] "+format+"\n", args...)
+		debugFile.Sync()
 	}
 }
 
@@ -143,11 +155,11 @@ func New(opts Options) (*Gui, error) {
 
 	// Register chord bindings
 	chordHandler.Bind('t', "new_tab", "New tab")
-	chordHandler.Bind('k', "close_tab", "Close tab")
+	chordHandler.Bind('x', "close_tab", "Close tab")
 	chordHandler.Bind('q', "quit", "Quit Glide")
 	chordHandler.Bind('h', "move_tab_left", "Move tab left")
 	chordHandler.Bind('l', "move_tab_right", "Move tab right")
-	chordHandler.Bind('r', "rename_tab", "Rename tab")
+	// chordHandler.Bind('r', "rename_tab", "Rename tab") // TODO: not implemented yet
 
 	g := &Gui{
 		screen:         screen,
