@@ -1,0 +1,137 @@
+package config
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+
+	"gopkg.in/yaml.v3"
+)
+
+// GeneralConfig holds general application settings.
+type GeneralConfig struct {
+	ScrollbackLines int    `yaml:"scrollback_lines"`
+	ScrollOffMargin int    `yaml:"scroll_off_margin"`
+	ScrollHeight    int    `yaml:"scroll_height"`
+	ConfirmOnExit   bool   `yaml:"confirm_on_exit"`
+	Shell           string `yaml:"shell"`
+	SessionDir      string `yaml:"session_dir"`
+	ColorMode       string `yaml:"color_mode"`
+}
+
+// KeybindingsConfig holds keybinding mappings per mode.
+type KeybindingsConfig struct {
+	Normal map[string]string `yaml:"normal"`
+	Copy   map[string]string `yaml:"copy"`
+	Resize map[string]string `yaml:"resize"`
+}
+
+// ColorsConfig holds color scheme settings.
+type ColorsConfig struct {
+	FocusedBorder   string `yaml:"focused_border"`
+	UnfocusedBorder string `yaml:"unfocused_border"`
+	Selection       string `yaml:"selection"`
+	StatusBarBg     string `yaml:"status_bar_bg"`
+	StatusBarFg     string `yaml:"status_bar_fg"`
+}
+
+// PresetsConfig holds preset configuration.
+type PresetsConfig struct {
+	Active string `yaml:"active"`
+}
+
+// Config holds all application configuration.
+type Config struct {
+	General     GeneralConfig     `yaml:"general"`
+	Keybindings KeybindingsConfig `yaml:"keybindings"`
+	Colors      ColorsConfig      `yaml:"colors"`
+	Presets     PresetsConfig     `yaml:"presets"`
+}
+
+// Loader handles configuration loading and management.
+type Loader struct {
+	configPath string
+	config     *Config
+}
+
+// NewLoader creates a new configuration loader.
+func NewLoader() *Loader {
+	return &Loader{
+		configPath: defaultConfigPath(),
+	}
+}
+
+// NewLoaderWithPath creates a loader with a specific config path.
+func NewLoaderWithPath(path string) *Loader {
+	return &Loader{
+		configPath: path,
+	}
+}
+
+// Load reads configuration from the default path.
+// If the file doesn't exist, returns default configuration.
+func (l *Loader) Load() (*Config, error) {
+	return l.LoadFrom(l.configPath)
+}
+
+// LoadFrom reads configuration from a specific path.
+func (l *Loader) LoadFrom(path string) (*Config, error) {
+	cfg := Default()
+
+	data, err := os.ReadFile(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			l.config = cfg
+			return cfg, nil
+		}
+		return nil, fmt.Errorf("failed to read config file: %w", err)
+	}
+
+	if err := yaml.Unmarshal(data, cfg); err != nil {
+		return nil, fmt.Errorf("failed to parse config file: %w", err)
+	}
+
+	if err := Validate(cfg); err != nil {
+		return nil, fmt.Errorf("invalid configuration: %w", err)
+	}
+
+	l.config = cfg
+	return cfg, nil
+}
+
+// Reload reloads configuration from disk.
+func (l *Loader) Reload() (*Config, error) {
+	return l.LoadFrom(l.configPath)
+}
+
+// GetDefault returns the default configuration.
+func (l *Loader) GetDefault() *Config {
+	return Default()
+}
+
+// GetConfigPath returns the configuration file path.
+func (l *Loader) GetConfigPath() string {
+	return l.configPath
+}
+
+// Current returns the currently loaded configuration.
+func (l *Loader) Current() *Config {
+	if l.config == nil {
+		return Default()
+	}
+	return l.config
+}
+
+// defaultConfigPath returns the default config file location.
+func defaultConfigPath() string {
+	if xdgConfig := os.Getenv("XDG_CONFIG_HOME"); xdgConfig != "" {
+		return filepath.Join(xdgConfig, "glide", "config.yaml")
+	}
+
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "config.yaml"
+	}
+
+	return filepath.Join(home, ".config", "glide", "config.yaml")
+}

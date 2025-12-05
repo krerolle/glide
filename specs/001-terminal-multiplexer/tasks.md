@@ -37,22 +37,22 @@ Based on plan.md structure:
 
 **⚠️ CRITICAL**: No user story work can begin until this phase is complete
 
-- [ ] T006 [P] Implement configuration struct and defaults in internal/config/config.go
-- [ ] T007 [P] Implement configuration loading from YAML in internal/config/config.go
-- [ ] T008 [P] Implement configuration validation in internal/config/validate.go
-- [ ] T009 Implement default configuration values in internal/config/defaults.go
-- [ ] T010 [P] Write unit tests for config package in internal/config/config_test.go
-- [ ] T011 [P] Implement PTY spawner interface in internal/pty/pty.go
-- [ ] T012 [P] Implement shell process management in internal/pty/shell.go
-- [ ] T013 Write unit tests for PTY package in internal/pty/pty_test.go
-- [ ] T014 [P] Implement scrollback ring buffer in internal/scrollback/buffer.go
-- [ ] T015 [P] Implement viewport management in internal/scrollback/renderer.go
-- [ ] T016 Write unit tests for scrollback buffer in internal/scrollback/buffer_test.go
-- [ ] T017 [P] Implement keybinding registry in internal/keybindings/registry.go
-- [ ] T018 [P] Implement key parser (string to Key) in internal/keybindings/registry.go
-- [ ] T019 [P] Implement default keybinding preset in internal/keybindings/presets.go
-- [ ] T020 Write unit tests for keybindings in internal/keybindings/registry_test.go
-- [ ] T021 Create main entry point with Cobra CLI commands in cmd/glide/main.go
+- [X] T006 [P] Implement configuration struct and defaults in internal/config/config.go
+- [X] T007 [P] Implement configuration loading from YAML in internal/config/config.go
+- [X] T008 [P] Implement configuration validation in internal/config/validate.go
+- [X] T009 Implement default configuration values in internal/config/defaults.go
+- [X] T010 [P] Write unit tests for config package in internal/config/config_test.go
+- [X] T011 [P] Implement PTY spawner interface in internal/pty/pty.go
+- [X] T012 [P] Implement shell process management in internal/pty/shell.go
+- [X] T013 Write unit tests for PTY package in internal/pty/pty_test.go
+- [X] T014 [P] Implement scrollback ring buffer in internal/scrollback/buffer.go
+- [X] T015 [P] Implement viewport management in internal/scrollback/renderer.go
+- [X] T016 Write unit tests for scrollback buffer in internal/scrollback/buffer_test.go
+- [X] T017 [P] Implement keybinding registry in internal/keybindings/registry.go
+- [X] T018 [P] Implement key parser (string to Key) in internal/keybindings/registry.go
+- [X] T019 [P] Implement default keybinding preset in internal/keybindings/presets.go
+- [X] T020 Write unit tests for keybindings in internal/keybindings/registry_test.go
+- [X] T021 Create main entry point with Cobra CLI commands in cmd/glide/main.go
 
 **Checkpoint**: Foundation ready - user story implementation can now begin
 
