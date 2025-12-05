@@ -236,6 +236,13 @@
 - [x] T586 Pad scroll indicator with spaces for fixed width: `[  5/100]` instead of `[5/100]`
 - [x] T587 Add alternative scroll keybindings (Ctrl+B,Ctrl+U / Ctrl+B,Ctrl+D for page up/down)
 
+### Paste Delay Investigation (Round 3)
+
+**Issue**: Paste works correctly (1x) but has 1+ second delay in VS Code terminal
+
+- [ ] T588 Investigate paste delay in VS Code terminal - may be xterm.js/bracketed paste overhead
+- [ ] T589 Test paste performance in native terminal (Windows Terminal, Alacritty) to isolate VS Code vs glide issue
+
 ---
 
 ## Phase 6: Environment Setup (Important)
