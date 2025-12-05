@@ -267,12 +267,10 @@ func (g *Gui) handleEvent(ev tcell.Event) {
 }
 
 func (g *Gui) handleKeyEvent(ev *tcell.EventKey) {
-	// First check if it's a bound action
-	key := keybindings.Key{
-		Rune:      ev.Rune(),
-		Key:       ev.Key(),
-		Modifiers: ev.Modifiers(),
-	}
+	// Normalize the key for lookup
+	// tcell sends Ctrl+letter as KeyCtrlA-KeyCtrlZ, but we store them as
+	// KeyRune with ModCtrl, so we need to convert
+	key := g.normalizeKey(ev)
 
 	if action, ok := g.registry.Lookup(key, keybindings.ModeGlobal); ok {
 		g.executeAction(action)
@@ -290,6 +288,31 @@ func (g *Gui) handleKeyEvent(ev *tcell.EventKey) {
 	data := g.keyEventToBytes(ev)
 	if len(data) > 0 {
 		tab.Write(data)
+	}
+}
+
+// normalizeKey converts tcell key events to our normalized Key format.
+// tcell represents Ctrl+letter as KeyCtrlA-KeyCtrlZ, but we need to match
+// against keys parsed from config which use KeyRune + ModCtrl.
+func (g *Gui) normalizeKey(ev *tcell.EventKey) keybindings.Key {
+	k := ev.Key()
+	mod := ev.Modifiers()
+	r := ev.Rune()
+
+	// Convert KeyCtrlA-KeyCtrlZ to KeyRune + ModCtrl
+	if k >= tcell.KeyCtrlA && k <= tcell.KeyCtrlZ {
+		letter := rune('a' + (k - tcell.KeyCtrlA))
+		return keybindings.Key{
+			Rune:      letter,
+			Key:       tcell.KeyRune,
+			Modifiers: mod | tcell.ModCtrl,
+		}
+	}
+
+	return keybindings.Key{
+		Rune:      r,
+		Key:       k,
+		Modifiers: mod,
 	}
 }
 
