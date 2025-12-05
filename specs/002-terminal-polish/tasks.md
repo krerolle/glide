@@ -10,17 +10,19 @@
 | 1. Chord Keybindings | ✅ Complete | Ctrl+B prefix, VS Code compatible |
 | 2. Shell Exit Detection | ✅ Complete | Tabs auto-close on shell exit |
 | 3. Clean Exit | ✅ Complete | No screen artifacts |
-| 4. Mouse Selection | ✅ Complete | Minor artifact issue deferred (T582) |
+| 4. Mouse Selection | ✅ Complete | Works correctly |
 | 5. Scrollback | ✅ Complete | Shift+PageUp captured by VS Code, use Ctrl+B,U/D |
 | 5.5. Bug Fixes | ✅ Superseded | Replaced by Phase 5.6 |
 | 5.6. Iterative Fixes | ✅ Complete | All critical bugs fixed |
 | 6. Environment | 🔶 Partial | Basic env vars set, config options pending |
-| 7-11 | ⏸️ Pending | Future phases |
+| 7-11 | ⏸️ Deferred | Moved to 003-terminal-beta |
 
-### Known Issues (Alpha)
-- **T578**: Ctrl+B,Ctrl+H (move_tab_left) doesn't work, Ctrl+B,Ctrl+L works fine
-- **T582**: Single-click on empty space shows block artifact
-- **T588-589**: Paste has 1s+ delay in VS Code terminal (xterm.js limitation)
+### Known Issues (Deferred to Beta - 003)
+- **T578**: Ctrl+B,Ctrl+H (move_tab_left) doesn't work → Beta Phase 4
+- **T588-589**: Paste has 1s+ delay in VS Code terminal → Beta Phase 3
+
+### Resolved/Closed Issues
+- **T582**: ~~Single-click on empty space shows block artifact~~ → **Not a bug** (user confirmed)
 
 ### Current Keybindings
 | Chord | Action |
