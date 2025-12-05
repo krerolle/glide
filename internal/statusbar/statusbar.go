@@ -167,10 +167,59 @@ func (sb *StatusBar) getTabIcon(tab *tabs.Tab) string {
 // drawText draws text at the given position and returns the new x position.
 func (sb *StatusBar) drawText(x, y int, text string, style tcell.Style) int {
 	for _, r := range text {
+		// Get the width of the rune
+		width := runeWidth(r)
+		if width == 0 {
+			continue
+		}
+
 		sb.screen.SetContent(x, y, r, nil, style)
-		x++
+		x += width
+
+		// For wide characters, fill the next cell with a space
+		// to prevent rendering artifacts
+		if width == 2 {
+			sb.screen.SetContent(x-1, y, ' ', nil, style)
+		}
 	}
 	return x
+}
+
+// runeWidth returns the display width of a rune.
+// Most Nerd Font icons are single-width, but we handle wide chars too.
+func runeWidth(r rune) int {
+	// ASCII characters are always width 1
+	if r < 128 {
+		return 1
+	}
+
+	// Check for common wide character ranges (CJK, etc.)
+	// Nerd Font icons are typically in Private Use Area and width 1-2
+	switch {
+	case r >= 0x1100 && r <= 0x115F: // Hangul Jamo
+		return 2
+	case r >= 0x2E80 && r <= 0x9FFF: // CJK
+		return 2
+	case r >= 0xAC00 && r <= 0xD7A3: // Hangul Syllables
+		return 2
+	case r >= 0xF900 && r <= 0xFAFF: // CJK Compatibility
+		return 2
+	case r >= 0xFE10 && r <= 0xFE1F: // Vertical forms
+		return 2
+	case r >= 0xFE30 && r <= 0xFE6F: // CJK Compatibility Forms
+		return 2
+	case r >= 0xFF00 && r <= 0xFF60: // Fullwidth Forms
+		return 2
+	case r >= 0xFFE0 && r <= 0xFFE6: // Fullwidth symbols
+		return 2
+	case r >= 0x20000 && r <= 0x2FFFF: // CJK Extension B-F
+		return 2
+	case r >= 0x30000 && r <= 0x3FFFF: // CJK Extension G+
+		return 2
+	default:
+		// Nerd Font Private Use Area icons - width 1
+		return 1
+	}
 }
 
 // shortenPath shortens a path for display.

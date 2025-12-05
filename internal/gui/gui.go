@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/gdamore/tcell/v2"
+	"github.com/gdamore/tcell/v2/encoding"
 	"github.com/glide-term/glide/internal/clipboard"
 	"github.com/glide-term/glide/internal/config"
 	"github.com/glide-term/glide/internal/keybindings"
@@ -49,6 +50,9 @@ type Options struct {
 
 // New creates a new GUI instance.
 func New(opts Options) (*Gui, error) {
+	// Set encoding to UTF-8 before creating screen
+	encoding.Register()
+
 	screen, err := tcell.NewScreen()
 	if err != nil {
 		return nil, fmt.Errorf("failed to create screen: %w", err)
@@ -57,6 +61,11 @@ func New(opts Options) (*Gui, error) {
 	if err := screen.Init(); err != nil {
 		return nil, fmt.Errorf("failed to initialize screen: %w", err)
 	}
+
+	// Enable UTF-8 character set
+	screen.SetStyle(tcell.StyleDefault.
+		Background(tcell.ColorReset).
+		Foreground(tcell.ColorReset))
 
 	screen.EnableMouse()
 	screen.EnablePaste()
