@@ -60,12 +60,15 @@ type Gui struct {
 	renderer  *terminal.Renderer
 
 	// Mouse state for selection
-	lastClickTime   time.Time
-	clickCount      int
-	mousePressed    bool              // Track if left mouse button is currently pressed
-	rightPressed    bool              // Track if right mouse button is currently pressed
-	lastMousePos    terminal.Position // Track last mouse position for drag detection
-	selectionStart  terminal.Position // Starting point of selection
+	lastClickTime  time.Time
+	clickCount     int
+	mousePressed   bool              // Track if left mouse button is currently pressed
+	lastMousePos   terminal.Position // Track last mouse position for drag detection
+	selectionStart terminal.Position // Starting point of selection
+
+	// Paste debounce
+	pasteMu       sync.Mutex
+	lastPasteTime time.Time
 
 	// Cleanup synchronization
 	cleanupOnce sync.Once
@@ -560,6 +563,8 @@ func (g *Gui) handleMouseEvent(ev *tcell.EventMouse) {
 
 	pos := terminal.Position{Row: termRow, Col: x}
 
+	debugLog("MouseEvent: buttons=%v pos=%v", buttons, pos)
+
 	// Handle wheel events
 	if buttons&tcell.WheelUp != 0 {
 		term.ScrollUp(3)
@@ -572,22 +577,31 @@ func (g *Gui) handleMouseEvent(ev *tcell.EventMouse) {
 		return
 	}
 
-	// Handle right-click - paste from clipboard (only on first press)
+	// Handle right-click - paste from clipboard (debounced to prevent multiple pastes)
 	if buttons&tcell.Button3 != 0 {
-		if !g.rightPressed {
-			g.rightPressed = true
-			// Run paste in goroutine to avoid blocking UI (powershell is slow)
-			go func() {
-				if text, err := g.clipboard.Paste(); err == nil && text != "" {
-					tab.Write([]byte(text))
-				}
-				g.Refresh()
-			}()
+		g.pasteMu.Lock()
+		elapsed := time.Since(g.lastPasteTime)
+		debugLog("  -> Button3 pressed, elapsed since last paste=%v", elapsed)
+		// Debounce: ignore if last paste was less than 500ms ago
+		if elapsed < 500*time.Millisecond {
+			debugLog("  -> Ignoring (debounced)")
+			g.pasteMu.Unlock()
+			return
 		}
+		g.lastPasteTime = time.Now()
+		g.pasteMu.Unlock()
+
+		debugLog("  -> Starting paste goroutine")
+		// Run paste in goroutine to avoid blocking UI (powershell is slow)
+		go func() {
+			debugLog("  -> Paste goroutine: calling clipboard.Paste()")
+			if text, err := g.clipboard.Paste(); err == nil && text != "" {
+				debugLog("  -> Paste goroutine: got text len=%d", len(text))
+				tab.Write([]byte(text))
+			}
+			g.Refresh()
+		}()
 		return
-	} else {
-		// Button3 released
-		g.rightPressed = false
 	}
 
 	// Handle middle-click - paste from PRIMARY (keep for compatibility)
@@ -715,15 +729,11 @@ func (g *Gui) handleResize(ev *tcell.EventResize) {
 }
 
 func (g *Gui) handlePaste(ev *tcell.EventPaste) {
-	// Get pasted text
-	// Note: tcell.EventPaste doesn't directly give us the text
-	// We need to use the clipboard instead
-	if text, err := g.clipboard.Paste(); err == nil && text != "" {
-		tab := g.tabManager.ActiveTab()
-		if tab != nil {
-			tab.Write([]byte(text))
-		}
-	}
+	// With bracketed paste enabled, the terminal emulator (VS Code/xterm.js) sends
+	// the pasted text as regular key events between paste start/end markers.
+	// tcell converts these markers to EventPaste events.
+	// We don't need to do anything here - the text is already being sent via KeyEvents.
+	debugLog("PasteEvent: start=%v end=%v", ev.Start(), ev.End())
 }
 
 func (g *Gui) executeAction(action string) {
