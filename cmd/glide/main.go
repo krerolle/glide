@@ -7,6 +7,7 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/glide-term/glide/internal/config"
+	"github.com/glide-term/glide/internal/gui"
 )
 
 var (
@@ -146,20 +147,27 @@ func runGlide(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("failed to load config: %w", err)
 	}
 
-	_ = cfg
+	// Create GUI
+	g, err := gui.New(gui.Options{
+		Config: cfg,
+	})
+	if err != nil {
+		return fmt.Errorf("failed to create GUI: %w", err)
+	}
+	defer g.Close()
 
-	fmt.Println("Glide terminal multiplexer")
-	fmt.Println("GUI implementation pending (Phase 3)")
-	fmt.Printf("Using shell: %s\n", cfg.General.Shell)
-	fmt.Printf("Scrollback lines: %d\n", cfg.General.ScrollbackLines)
-
+	// TODO: Handle --restore flag for session restoration
 	if restore {
-		fmt.Println("Would restore last session")
+		// Session restoration will be implemented in Phase 4 (US4)
+		fmt.Fprintln(os.Stderr, "Warning: Session restoration not yet implemented")
 	}
 
+	// TODO: Handle --session flag
 	if sessionName != "" {
-		fmt.Printf("Would use session: %s\n", sessionName)
+		// Session management will be implemented in Phase 4 (US4)
+		fmt.Fprintln(os.Stderr, "Warning: Session management not yet implemented")
 	}
 
-	return nil
+	// Run the GUI
+	return g.Run()
 }
