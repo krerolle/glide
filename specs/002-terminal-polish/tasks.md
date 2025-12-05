@@ -210,8 +210,8 @@
 - Empty space click: ⚠️ shows single block artifact
 
 - [x] T579 Fix triple-click delay: line selection should be instant, not show word selection first → delayed refresh on double-click
-- [ ] T580 Double-click on empty space: select contiguous whitespace until non-space char on left/right
-- [ ] T581 Triple-click on empty space: select full line (same as triple-click on text)
+- [x] T580 Double-click on empty space: select contiguous whitespace until non-space char on left/right
+- [x] T581 Triple-click on empty space: select full line (same as triple-click on text) → already works
 - [ ] T582 Single-click on empty space: should not show any block/artifact → needs investigation (cursor vs selection?)
 
 ### Clipboard Fixes (Round 2)

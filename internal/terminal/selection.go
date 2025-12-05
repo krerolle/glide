@@ -194,6 +194,7 @@ func (s *Selection) GetSelectedText(getLine func(row int) *Line, width int) stri
 }
 
 // findWordBoundaries finds the start and end column of the word at the given column.
+// If on whitespace, selects contiguous whitespace.
 func findWordBoundaries(cells []Cell, col int) (start, end int) {
 	if col < 0 || col >= len(cells) {
 		return col, col
@@ -205,23 +206,41 @@ func findWordBoundaries(cells []Cell, col int) (start, end int) {
 		return (r >= 'a' && r <= 'z') || (r >= 'A' && r <= 'Z') || (r >= '0' && r <= '9') || r == '_' || r == '-'
 	}
 
-	if !isWordChar(cells[col]) {
-		return col, col
+	// Check if we're on whitespace
+	isSpace := func(c Cell) bool {
+		return c.Rune == ' ' || c.Rune == '\t' || c.Rune == 0
 	}
 
-	// Find start
-	start = col
-	for start > 0 && isWordChar(cells[start-1]) {
-		start--
+	currentCell := cells[col]
+
+	if isWordChar(currentCell) {
+		// Find word boundaries
+		start = col
+		for start > 0 && isWordChar(cells[start-1]) {
+			start--
+		}
+		end = col
+		for end < len(cells)-1 && isWordChar(cells[end+1]) {
+			end++
+		}
+		return start, end
 	}
 
-	// Find end
-	end = col
-	for end < len(cells)-1 && isWordChar(cells[end+1]) {
-		end++
+	if isSpace(currentCell) {
+		// Find whitespace boundaries
+		start = col
+		for start > 0 && isSpace(cells[start-1]) {
+			start--
+		}
+		end = col
+		for end < len(cells)-1 && isSpace(cells[end+1]) {
+			end++
+		}
+		return start, end
 	}
 
-	return start, end
+	// Other character (punctuation): just select single character
+	return col, col
 }
 
 // trimTrailingSpaces removes trailing spaces from each line.
