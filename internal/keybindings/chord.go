@@ -159,9 +159,14 @@ func (h *ChordHandler) handlePending(key tcell.Key, r rune, mod tcell.ModMask) (
 	}
 
 	// Check if we have a binding for this key
-	// Convert key to lowercase rune for lookup
+	// VS Code style: user keeps Ctrl pressed, so tcell sends KeyCtrl<Letter>
+	// We need to convert KeyCtrlA-KeyCtrlZ to their letter equivalent
 	lookupRune := r
-	if key == tcell.KeyRune && lookupRune >= 'A' && lookupRune <= 'Z' {
+	if key >= tcell.KeyCtrlA && key <= tcell.KeyCtrlZ {
+		// Convert KeyCtrlA (=1) to 'a', KeyCtrlB (=2) to 'b', etc.
+		lookupRune = rune('a' + (key - tcell.KeyCtrlA))
+	} else if key == tcell.KeyRune && lookupRune >= 'A' && lookupRune <= 'Z' {
+		// Also handle uppercase rune input
 		lookupRune = lookupRune - 'A' + 'a'
 	}
 

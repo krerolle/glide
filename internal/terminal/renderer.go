@@ -1,6 +1,8 @@
 package terminal
 
 import (
+	"fmt"
+
 	"github.com/gdamore/tcell/v2"
 )
 
@@ -68,13 +70,9 @@ func (r *Renderer) Render(t *Terminal, x0, y0, x1, y1 int, showCursor bool) {
 	}
 }
 
-// RenderScrollIndicator draws a scroll position indicator.
-func (r *Renderer) RenderScrollIndicator(t *Terminal, x, y0, y1 int) {
-	height := y1 - y0
-	if height <= 0 {
-		return
-	}
-
+// RenderScrollIndicator draws a scroll position indicator in top-right corner.
+// Format: "[current/total]" where current is lines scrolled up, total is scrollback count.
+func (r *Renderer) RenderScrollIndicator(t *Terminal, x0, y0, x1, y1 int) {
 	scrollbackCount := t.ScrollbackCount()
 	if scrollbackCount == 0 {
 		return
@@ -85,18 +83,21 @@ func (r *Renderer) RenderScrollIndicator(t *Terminal, x, y0, y1 int) {
 		return
 	}
 
-	// Calculate indicator position
-	total := scrollbackCount + height
-	pos := float64(scrollbackCount-scrollOffset) / float64(total)
-	indicatorY := y0 + int(pos*float64(height))
+	// Format: "[50/100]" - current line / total scrollback lines
+	indicator := fmt.Sprintf("[%d/%d]", scrollOffset, scrollbackCount)
 
-	if indicatorY >= y1 {
-		indicatorY = y1 - 1
+	// Draw in top-right corner
+	startX := x1 - len(indicator)
+	if startX < x0 {
+		startX = x0
 	}
 
-	// Draw the indicator
-	style := tcell.StyleDefault.Foreground(tcell.ColorYellow)
-	r.screen.SetContent(x, indicatorY, '█', nil, style)
+	style := tcell.StyleDefault.Foreground(tcell.ColorYellow).Bold(true)
+	for i, ch := range indicator {
+		if startX+i < x1 {
+			r.screen.SetContent(startX+i, y0, ch, nil, style)
+		}
+	}
 }
 
 // ClearArea clears a rectangular area of the screen.

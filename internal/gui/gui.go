@@ -560,16 +560,21 @@ func (g *Gui) handleMouseEvent(ev *tcell.EventMouse) {
 	// Handle left button events
 	if buttons&tcell.Button1 != 0 {
 		if !g.mousePressed {
-			// Mouse just pressed - this is a click
+			// Mouse just pressed - record the starting position
 			g.mousePressed = true
-			g.lastMousePos = pos
 			g.selectionStart = pos
+			g.lastMousePos = pos
 			g.handleMouseClick(x, termRow, term)
 		} else {
 			// Mouse already pressed and now moved - this is a drag
 			if pos != g.lastMousePos {
+				sel := term.Selection()
+				// Start selection on first movement (drag detection)
+				if !sel.IsActive() {
+					sel.OnMouseDown(g.selectionStart)
+				}
 				g.lastMousePos = pos
-				term.Selection().OnMouseDrag(pos)
+				sel.OnMouseDrag(pos)
 				g.Refresh()
 			}
 		}
@@ -608,14 +613,13 @@ func (g *Gui) handleMouseClick(x, row int, term *terminal.Terminal) {
 		g.clickCount++
 	} else {
 		g.clickCount = 1
-		// Clear previous selection on new single click
-		sel.Clear()
 	}
 	g.lastClickTime = now
 
 	switch g.clickCount {
 	case 1:
-		sel.OnMouseDown(pos)
+		// Single click: only clear selection, no visible cursor/block
+		sel.Clear()
 	case 2:
 		sel.OnDoubleClick(pos, func(row int) *terminal.Line {
 			return term.GetLine(row)
@@ -871,9 +875,9 @@ func (g *Gui) drawTerminal() {
 	x0, y0, x1, y1 := g.terminalBounds()
 	g.renderer.Render(term, x0, y0, x1, y1, true)
 
-	// Draw scroll indicator if scrolled
+	// Draw scroll indicator if scrolled (in top-right corner)
 	if term.ScrollOffset() > 0 {
-		g.renderer.RenderScrollIndicator(term, x1-1, y0, y1)
+		g.renderer.RenderScrollIndicator(term, x0, y0, x1, y1)
 	}
 }
 

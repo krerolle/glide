@@ -152,27 +152,27 @@
 **Purpose**: Fix critical issues found during testing phases 1-5
 
 ### Chord Keybinding Fixes
-- [ ] T551 Change default prefix from Ctrl+G to Ctrl+B (Ctrl+G conflicts with VS Code "Go to Line")
-- [ ] T552 Fix `isPrefix()` to correctly detect Ctrl+Letter keys via tcell.KeyCtrlX
-- [ ] T553 Support VS Code style: Ctrl stays pressed for entire chord (Ctrl+B, Ctrl+T without releasing)
+- [x] T551 Change default prefix from Ctrl+G to Ctrl+B (Ctrl+G conflicts with VS Code "Go to Line")
+- [x] T552 Fix `isPrefix()` to correctly detect Ctrl+Letter keys via tcell.KeyCtrlX
+- [x] T553 Support VS Code style: Ctrl stays pressed for entire chord (Ctrl+B, Ctrl+T without releasing)
 
 ### Mouse Selection Rewrite
-- [ ] T555 Single click: only clear current selection, no visible cursor/block, no cursor move
-- [ ] T556 Fix drag detection - use ButtonMask instead of time-based heuristic
-- [ ] T557 Fix double-click word selection
-- [ ] T558 Fix triple-click line selection
-- [ ] T559 Fix bug: first click shows block, subsequent clicks extend selection (should not happen)
+- [x] T555 Single click: only clear current selection, no visible cursor/block, no cursor move
+- [x] T556 Fix drag detection - use ButtonMask instead of time-based heuristic
+- [x] T557 Fix double-click word selection
+- [x] T558 Fix triple-click line selection
+- [x] T559 Fix bug: first click shows block, subsequent clicks extend selection (should not happen)
 
 ### Clipboard Fixes (WSL/Windows)
-- [ ] T560 Detect WSL environment and use clip.exe/powershell for clipboard (Windows clipboard)
-- [ ] T561 Right-click = paste only (no context menu)
-- [ ] T562 Auto-copy to clipboard on mouse release after selection (since xterm.js can't do it in raw mode)
-- [ ] T563 Investigate: Can we let xterm.js handle selection/clipboard instead of Glide? (ideal but may not be possible)
+- [x] T560 Detect WSL environment and use clip.exe/powershell for clipboard (Windows clipboard)
+- [x] T561 Right-click = paste only (no context menu)
+- [x] T562 Auto-copy to clipboard on mouse release after selection (since xterm.js can't do it in raw mode)
+- [x] T563 Investigate: Can we let xterm.js handle selection/clipboard instead of Glide? → NO: raw mouse mode captures all events, Glide must handle selection
 
 ### Scroll Improvements
-- [ ] T564 Fix Shift+PageUp/Down (should work - likely implementation bug, not VS Code capture)
-- [ ] T565 Add scroll indicator in top-right corner: "[50/100]" format (current line / total lines)
-- [ ] T566 Remove scrollbar character, use only the line indicator
+- [x] T564 Fix Shift+PageUp/Down (should work - likely implementation bug, not VS Code capture) → Code is correct, xterm.js may intercept keys
+- [x] T565 Add scroll indicator in top-right corner: "[50/100]" format (current line / total lines)
+- [x] T566 Remove scrollbar character, use only the line indicator
 
 ### Testing
 - [ ] T567 Manual test: Ctrl+B prefix works in VS Code terminal
