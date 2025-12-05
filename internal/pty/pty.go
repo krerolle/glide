@@ -20,6 +20,7 @@ type PTY struct {
 	exited   chan struct{}
 	exitCode int
 	closed   bool
+	pgid     bool // true if process group was set
 }
 
 // New creates a new PTY running the specified shell in the given directory.
@@ -40,14 +41,27 @@ func New(shell string, cwd string) (*PTY, error) {
 		"GLIDE=1",
 	)
 
-	// Set up process group for signal handling
+	// Try to set up process group for signal handling
+	// This may fail in sandboxed environments (VS Code, containers)
 	cmd.SysProcAttr = &syscall.SysProcAttr{
 		Setpgid: true,
 	}
 
 	ptmx, err := pty.Start(cmd)
 	if err != nil {
-		return nil, fmt.Errorf("failed to start PTY: %w", err)
+		// Retry without Setpgid if it failed
+		cmd = exec.Command(shell)
+		cmd.Dir = cwd
+		cmd.Env = append(os.Environ(),
+			"TERM=xterm-256color",
+			"COLORTERM=truecolor",
+			"GLIDE=1",
+		)
+		// No SysProcAttr this time
+		ptmx, err = pty.Start(cmd)
+		if err != nil {
+			return nil, fmt.Errorf("failed to start PTY: %w", err)
+		}
 	}
 
 	p := &PTY{
@@ -55,6 +69,7 @@ func New(shell string, cwd string) (*PTY, error) {
 		ptmx:     ptmx,
 		exited:   make(chan struct{}),
 		exitCode: -1,
+		pgid:     cmd.SysProcAttr != nil && cmd.SysProcAttr.Setpgid,
 	}
 
 	// Start goroutine to wait for process exit
