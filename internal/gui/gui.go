@@ -60,11 +60,12 @@ type Gui struct {
 	renderer  *terminal.Renderer
 
 	// Mouse state for selection
-	lastClickTime  time.Time
-	clickCount     int
-	mousePressed   bool              // Track if mouse button is currently pressed
-	lastMousePos   terminal.Position // Track last mouse position for drag detection
-	selectionStart terminal.Position // Starting point of selection
+	lastClickTime   time.Time
+	clickCount      int
+	mousePressed    bool              // Track if left mouse button is currently pressed
+	rightPressed    bool              // Track if right mouse button is currently pressed
+	lastMousePos    terminal.Position // Track last mouse position for drag detection
+	selectionStart  terminal.Position // Starting point of selection
 
 	// Cleanup synchronization
 	cleanupOnce sync.Once
@@ -569,13 +570,22 @@ func (g *Gui) handleMouseEvent(ev *tcell.EventMouse) {
 		return
 	}
 
-	// Handle right-click - paste from clipboard
+	// Handle right-click - paste from clipboard (only on first press)
 	if buttons&tcell.Button3 != 0 {
-		if text, err := g.clipboard.Paste(); err == nil && text != "" {
-			tab.Write([]byte(text))
+		if !g.rightPressed {
+			g.rightPressed = true
+			// Run paste in goroutine to avoid blocking UI (powershell is slow)
+			go func() {
+				if text, err := g.clipboard.Paste(); err == nil && text != "" {
+					tab.Write([]byte(text))
+				}
+				g.Refresh()
+			}()
 		}
-		g.Refresh()
 		return
+	} else {
+		// Button3 released
+		g.rightPressed = false
 	}
 
 	// Handle middle-click - paste from PRIMARY (keep for compatibility)

@@ -195,18 +195,46 @@
 - [x] T572 Fix `DefaultChordConfig()` to return `'b'` instead of `'g'`
 - [x] T573 Parse `cfg.Keybindings.Chord.Prefix` string in gui.go and update ChordConfig accordingly
 - [x] T574 Add helper function `ParsePrefixString(s string) (tcell.Key, rune, tcell.ModMask)` to convert "ctrl+b" format
-- [x] T575 Add debug mode: log all key events to stderr when `GLIDE_DEBUG=1` env var is set
-- [ ] T576 Manual test: Verify `Ctrl+B-` indicator appears in status bar after pressing Ctrl+B
-- [ ] T577 Manual test: Verify `Ctrl+B, Ctrl+T` (keep Ctrl pressed) creates new tab (only supported mode)
+- [x] T575 Add debug mode: log all key events to /tmp/glide-debug.log when `GLIDE_DEBUG=1` env var is set
+- [x] T576 Change close_tab from Ctrl+K to Ctrl+X (VS Code conflict)
+- [x] T577 Manual test: Verify chord keybindings work (Ctrl+B,Ctrl+T for new tab, etc.)
+- [ ] T578 **DEFERRED**: Fix Ctrl+B,Ctrl+H (move_tab_left) not working - Ctrl+B,Ctrl+L works fine
 
 ### Mouse Selection Fixes (Round 2)
-*Tasks to be defined after Q&A with user*
+
+**Issues found during testing:**
+- Single click: ✅ works (clears selection, no visual artifact)
+- Drag selection: ✅ works (may need optimization later)
+- Double-click word: ✅ works
+- Triple-click: ⚠️ slow (shows word selection first, then line after delay)
+- Empty space click: ⚠️ shows single block artifact
+
+- [ ] T579 Fix triple-click delay: line selection should be instant, not show word selection first
+- [ ] T580 Double-click on empty space: select contiguous whitespace until non-space char on left/right
+- [ ] T581 Triple-click on empty space: select full line (same as triple-click on text)
+- [ ] T582 Single-click on empty space: should not show any block/artifact
 
 ### Clipboard Fixes (Round 2)
-*Tasks to be defined after Q&A with user*
+
+**Issues found during testing:**
+- Auto-copy on selection: ✅ works (Windows clipboard via clip.exe)
+- Paste in other apps: ✅ works
+- Right-click paste: ⚠️ freezes 1+ second, pastes 4x the text
+
+- [x] T583 Fix right-click paste freeze (1+ second delay) → run in goroutine
+- [x] T584 Fix right-click paste duplicating text 4x instead of 1x → track rightPressed state
 
 ### Scroll Fixes (Round 2)
-*Tasks to be defined after Q&A with user*
+
+**Issues found during testing:**
+- Mouse wheel: ✅ works
+- Shift+PageUp/Down: ❌ captured by VS Code
+- Scroll indicator [X/Y]: ✅ works
+- Auto-scroll on input: ⚠️ only scrolls down 1 line, doesn't return to bottom
+
+- [ ] T585 Fix auto-scroll on input: should scroll to bottom when typing, not just 1 line down
+- [ ] T586 Pad scroll indicator with spaces for fixed width: `[  5/100]` instead of `[5/100]`
+- [ ] T587 Add alternative scroll keybindings (Ctrl+B,Ctrl+U / Ctrl+B,Ctrl+D for page up/down?)
 
 ---
 
