@@ -6,7 +6,7 @@ MAIN_PATH=./cmd/glide
 
 # Go parameters
 GOCMD=go
-GOBUILD=$(GOCMD) build
+GOBUILD=CGO_ENABLED=0 $(GOCMD) build
 GOTEST=$(GOCMD) test
 GOVET=$(GOCMD) vet
 GOFMT=$(GOCMD) fmt
