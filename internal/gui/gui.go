@@ -660,16 +660,26 @@ func (g *Gui) handleMouseClick(x, row int, term *terminal.Terminal) {
 	case 1:
 		// Single click: only clear selection, no visible cursor/block
 		sel.Clear()
+		g.Refresh()
 	case 2:
+		// Double click: select word (or whitespace if on empty space)
+		// Don't refresh yet - wait to see if triple-click follows
 		sel.OnDoubleClick(pos, func(row int) *terminal.Line {
 			return term.GetLine(row)
 		})
+		// Delayed refresh to allow triple-click to override
+		go func() {
+			time.Sleep(150 * time.Millisecond)
+			if g.clickCount == 2 {
+				g.Refresh()
+			}
+		}()
 	case 3:
+		// Triple click: select entire line (instant, no delay)
 		sel.OnTripleClick(pos, width)
 		g.clickCount = 0
+		g.Refresh()
 	}
-
-	g.Refresh()
 }
 
 // abs returns the absolute value of an integer

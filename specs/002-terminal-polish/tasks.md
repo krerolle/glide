@@ -209,10 +209,10 @@
 - Triple-click: ⚠️ slow (shows word selection first, then line after delay)
 - Empty space click: ⚠️ shows single block artifact
 
-- [ ] T579 Fix triple-click delay: line selection should be instant, not show word selection first
+- [x] T579 Fix triple-click delay: line selection should be instant, not show word selection first → delayed refresh on double-click
 - [ ] T580 Double-click on empty space: select contiguous whitespace until non-space char on left/right
 - [ ] T581 Triple-click on empty space: select full line (same as triple-click on text)
-- [ ] T582 Single-click on empty space: should not show any block/artifact
+- [ ] T582 Single-click on empty space: should not show any block/artifact → needs investigation (cursor vs selection?)
 
 ### Clipboard Fixes (Round 2)
 
