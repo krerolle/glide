@@ -17,13 +17,13 @@ const (
 
 // ANSIParser parses ANSI escape sequences.
 type ANSIParser struct {
-	terminal  *Terminal
-	state     int
-	params    []int
-	param     string
-	oscData   string
-	utf8Buf   []byte // buffer for UTF-8 multi-byte sequences
-	utf8Need  int    // number of bytes needed to complete UTF-8 sequence
+	terminal *Terminal
+	state    int
+	params   []int
+	param    string
+	oscData  string
+	utf8Buf  []byte // buffer for UTF-8 multi-byte sequences
+	utf8Need int    // number of bytes needed to complete UTF-8 sequence
 }
 
 // NewANSIParser creates a new ANSI parser for a terminal.

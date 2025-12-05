@@ -404,11 +404,11 @@ func (t *Terminal) setStyle(params []int) {
 		case 29: // Not strikethrough
 			t.cursorStyle = t.cursorStyle.StrikeThrough(false)
 		case 30, 31, 32, 33, 34, 35, 36, 37: // Standard foreground colors
-			t.cursorStyle = t.cursorStyle.Foreground(tcell.Color(p - 30))
+			t.cursorStyle = t.cursorStyle.Foreground(ansiToTcellColor(p - 30))
 		case 38: // Extended foreground color
 			if i+2 < len(params) && params[i+1] == 5 {
 				// 256 color mode
-				t.cursorStyle = t.cursorStyle.Foreground(tcell.Color(params[i+2]))
+				t.cursorStyle = t.cursorStyle.Foreground(tcell.PaletteColor(params[i+2]))
 				i += 2
 			} else if i+4 < len(params) && params[i+1] == 2 {
 				// RGB mode
@@ -416,15 +416,13 @@ func (t *Terminal) setStyle(params []int) {
 				i += 4
 			}
 		case 39: // Default foreground
-			fg, _, _ := t.cursorStyle.Decompose()
-			_ = fg
 			t.cursorStyle = t.cursorStyle.Foreground(tcell.ColorDefault)
 		case 40, 41, 42, 43, 44, 45, 46, 47: // Standard background colors
-			t.cursorStyle = t.cursorStyle.Background(tcell.Color(p - 40))
+			t.cursorStyle = t.cursorStyle.Background(ansiToTcellColor(p - 40))
 		case 48: // Extended background color
 			if i+2 < len(params) && params[i+1] == 5 {
 				// 256 color mode
-				t.cursorStyle = t.cursorStyle.Background(tcell.Color(params[i+2]))
+				t.cursorStyle = t.cursorStyle.Background(tcell.PaletteColor(params[i+2]))
 				i += 2
 			} else if i+4 < len(params) && params[i+1] == 2 {
 				// RGB mode
@@ -434,9 +432,37 @@ func (t *Terminal) setStyle(params []int) {
 		case 49: // Default background
 			t.cursorStyle = t.cursorStyle.Background(tcell.ColorDefault)
 		case 90, 91, 92, 93, 94, 95, 96, 97: // Bright foreground colors
-			t.cursorStyle = t.cursorStyle.Foreground(tcell.Color(p - 90 + 8))
+			t.cursorStyle = t.cursorStyle.Foreground(ansiToTcellColor(p - 90 + 8))
 		case 100, 101, 102, 103, 104, 105, 106, 107: // Bright background colors
-			t.cursorStyle = t.cursorStyle.Background(tcell.Color(p - 100 + 8))
+			t.cursorStyle = t.cursorStyle.Background(ansiToTcellColor(p - 100 + 8))
 		}
 	}
+}
+
+// ansiToTcellColor converts ANSI color index (0-15) to tcell color.
+func ansiToTcellColor(idx int) tcell.Color {
+	// Standard colors (0-7)
+	colors := []tcell.Color{
+		tcell.ColorBlack,  // 0
+		tcell.ColorMaroon, // 1 (red)
+		tcell.ColorGreen,  // 2
+		tcell.ColorOlive,  // 3 (yellow)
+		tcell.ColorNavy,   // 4 (blue)
+		tcell.ColorPurple, // 5 (magenta)
+		tcell.ColorTeal,   // 6 (cyan)
+		tcell.ColorSilver, // 7 (white)
+		// Bright colors (8-15)
+		tcell.ColorGray,    // 8 (bright black)
+		tcell.ColorRed,     // 9 (bright red)
+		tcell.ColorLime,    // 10 (bright green)
+		tcell.ColorYellow,  // 11 (bright yellow)
+		tcell.ColorBlue,    // 12 (bright blue)
+		tcell.ColorFuchsia, // 13 (bright magenta)
+		tcell.ColorAqua,    // 14 (bright cyan)
+		tcell.ColorWhite,   // 15 (bright white)
+	}
+	if idx >= 0 && idx < len(colors) {
+		return colors[idx]
+	}
+	return tcell.ColorDefault
 }
