@@ -72,6 +72,7 @@ func (r *Renderer) Render(t *Terminal, x0, y0, x1, y1 int, showCursor bool) {
 
 // RenderScrollIndicator draws a scroll position indicator in top-right corner.
 // Format: "[current/total]" where current is lines scrolled up, total is scrollback count.
+// Numbers are padded to fixed width so the indicator doesn't move during scrolling.
 func (r *Renderer) RenderScrollIndicator(t *Terminal, x0, y0, x1, y1 int) {
 	scrollbackCount := t.ScrollbackCount()
 	if scrollbackCount == 0 {
@@ -83,8 +84,11 @@ func (r *Renderer) RenderScrollIndicator(t *Terminal, x0, y0, x1, y1 int) {
 		return
 	}
 
-	// Format: "[50/100]" - current line / total scrollback lines
-	indicator := fmt.Sprintf("[%d/%d]", scrollOffset, scrollbackCount)
+	// Calculate width needed for max number (scrollbackCount)
+	maxWidth := len(fmt.Sprintf("%d", scrollbackCount))
+
+	// Format with padding: "[  5/100]" instead of "[5/100]"
+	indicator := fmt.Sprintf("[%*d/%d]", maxWidth, scrollOffset, scrollbackCount)
 
 	// Draw in top-right corner
 	startX := x1 - len(indicator)

@@ -90,6 +90,9 @@ func (t *Terminal) Write(data []byte) (int, error) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
+	// Auto-scroll to bottom on new output
+	t.scrollOffset = 0
+
 	for _, b := range data {
 		t.parser.ProcessByte(b)
 	}
