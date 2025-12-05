@@ -1,12 +1,11 @@
-# Tasks: Modern Terminal Multiplexer
+# Tasks: Modern Terminal Multiplexer (Tab-Based MVP)
 
 **Input**: Design documents from `/specs/001-terminal-multiplexer/`
-**Prerequisites**: plan.md ✅, spec.md ✅, research.md ✅, data-model.md ✅, contracts/ ✅, quickstart.md ✅
+**Prerequisites**: spec.md ✅, plan.md ✅, data-model.md ✅
 
-## Format: `[ID] [P?] [Story?] Description`
+## Format: `[ID] [P?] Description`
 
 - **[P]**: Can run in parallel (different files, no dependencies)
-- **[Story]**: Which user story this task belongs to (e.g., US1, US2, US3)
 - Include exact file paths in descriptions
 
 ## Path Conventions
@@ -14,333 +13,222 @@
 Based on plan.md structure:
 - Entry point: `cmd/glide/`
 - Internal packages: `internal/`
-- Integration tests: `tests/integration/`
-- Benchmarks: `tests/benchmark/`
+- Tests: `*_test.go` with `//go:build tests` tag
 
 ---
 
-## Phase 1: Setup (Shared Infrastructure)
+## Phase 1: Refactor & Cleanup
 
-**Purpose**: Project initialization and Go module setup
+**Purpose**: Remove obsolete code, prepare for new architecture
 
-- [X] T001 Initialize Go module with `go mod init github.com/glide-term/glide`
-- [X] T002 [P] Create directory structure per plan.md (cmd/, internal/, tests/, docs/)
-- [X] T003 [P] Add .gitignore for Go projects (binaries, vendor/, .idea/, etc.)
-- [X] T004 [P] Create Makefile with build, test, lint, and run targets
-- [X] T005 Add go.mod dependencies: gocui, tcell/v2, creack/pty, yaml.v3, cobra, testify
-
----
-
-## Phase 2: Foundational (Blocking Prerequisites)
-
-**Purpose**: Core infrastructure that MUST be complete before ANY user story can be implemented
-
-**⚠️ CRITICAL**: No user story work can begin until this phase is complete
-
-- [X] T006 [P] Implement configuration struct and defaults in internal/config/config.go
-- [X] T007 [P] Implement configuration loading from YAML in internal/config/config.go
-- [X] T008 [P] Implement configuration validation in internal/config/validate.go
-- [X] T009 Implement default configuration values in internal/config/defaults.go
-- [X] T010 [P] Write unit tests for config package in internal/config/config_test.go
-- [X] T011 [P] Implement PTY spawner interface in internal/pty/pty.go
-- [X] T012 [P] Implement shell process management in internal/pty/shell.go
-- [X] T013 Write unit tests for PTY package in internal/pty/pty_test.go
-- [X] T014 [P] Implement scrollback ring buffer in internal/scrollback/buffer.go
-- [X] T015 [P] Implement viewport management in internal/scrollback/renderer.go
-- [X] T016 Write unit tests for scrollback buffer in internal/scrollback/buffer_test.go
-- [X] T017 [P] Implement keybinding registry in internal/keybindings/registry.go
-- [X] T018 [P] Implement key parser (string to Key) in internal/keybindings/registry.go
-- [X] T019 [P] Implement default keybinding preset in internal/keybindings/presets.go
-- [X] T020 Write unit tests for keybindings in internal/keybindings/registry_test.go
-- [X] T021 Create main entry point with Cobra CLI commands in cmd/glide/main.go
-
-**Checkpoint**: Foundation ready - user story implementation can now begin
+- [X] T001 Remove `internal/contexts/` package (no more modes)
+- [X] T002 Remove `internal/layout/` package (no more splits)
+- [X] T003 [P] Remove `internal/views/pane.go` (will be replaced by tabs/terminal)
+- [X] T004 [P] Simplify `internal/gui/gui.go` - remove mode/layout references
+- [X] T005 Update `internal/keybindings/presets.go` - remove split/mode bindings
 
 ---
 
-## Phase 3: User Story 1 - Basic Terminal Pane Management (Priority: P1) 🎯 MVP
+## Phase 2: Core Tab Management (US1) 🎯 MVP
 
-**Goal**: Split terminal into multiple panes, navigate between them, run commands in each
+**Purpose**: Implement tab creation, navigation, and lifecycle
 
-**Independent Test**: Launch app, create splits, run commands in each pane, verify outputs visible
+### Tab Infrastructure
 
-### Implementation for User Story 1
+- [X] T010 [P] Create `internal/tabs/tab.go` - Tab struct with ID, Name, CWD, Process fields
+- [X] T011 [P] Create `internal/tabs/manager.go` - TabManager with ordered slice of tabs
+- [X] T012 Implement `TabManager.CreateTab()` - spawn new shell in tab
+- [X] T013 Implement `TabManager.CloseTab(idx)` - close tab, cleanup PTY
+- [X] T014 Implement `TabManager.NextTab()` / `PrevTab()` - navigate with wrap
+- [X] T015 Implement `TabManager.MoveLeft()` / `MoveRight()` - reorder tabs
+- [X] T016 Implement `TabManager.RenameTab(idx, name)` - set custom name
+- [ ] T017 Write unit tests for TabManager in `internal/tabs/manager_test.go`
 
-- [X] T022 [P] [US1] Implement binary tree layout node in internal/layout/tree.go
-- [X] T023 [P] [US1] Implement layout bounds calculation in internal/layout/tree.go
-- [X] T024 [US1] Implement horizontal split operation in internal/layout/split.go
-- [X] T025 [US1] Implement vertical split operation in internal/layout/split.go
-- [X] T026 [US1] Implement pane close with layout reorganization in internal/layout/split.go
-- [X] T026b [US1] Implement pane resize via keyboard shortcuts in internal/layout/split.go (FR-003)
-- [X] T027 [US1] Write unit tests for layout tree in internal/layout/tree_test.go
-- [X] T028 [P] [US1] Implement pane view with PTY integration in internal/views/pane.go
-- [X] T029 [US1] Implement pane input handling (keyboard to PTY) in internal/views/pane.go
-- [X] T030 [US1] Implement pane output rendering (PTY to screen) in internal/views/pane.go
-- [X] T031 [US1] Write unit tests for pane view in internal/views/pane_test.go
-- [X] T032 [P] [US1] Implement context manager for mode handling in internal/contexts/manager.go
-- [X] T033 [US1] Implement normal mode context in internal/contexts/normal.go
-- [X] T034 [US1] Write unit tests for context manager in internal/contexts/manager_test.go
-- [X] T035 [P] [US1] Implement main GUI struct with gocui in internal/gui/gui.go
-- [X] T036 [US1] Implement GUI event loop in internal/gui/gui.go
-- [X] T037 [US1] Implement layout calculation on resize in internal/gui/layout.go
-- [X] T038 [US1] Implement pane navigation actions (left/right/up/down) in internal/gui/actions.go
-- [X] T039 [US1] Implement split actions in internal/gui/actions.go
-- [X] T040 [US1] Implement close pane action in internal/gui/actions.go
-- [X] T040b [US1] Implement resize pane actions (grow/shrink H/V) in internal/gui/actions.go (FR-003)
-- [X] T041 [US1] Wire up GUI initialization in cmd/glide/main.go
-- [X] T042 [US1] Write integration test for multi-pane in tests/integration/pane_test.go
+### Tab-GUI Integration
 
-**Checkpoint**: User Story 1 complete - basic multiplexer functional
+- [X] T018 Update `internal/gui/gui.go` - integrate TabManager instead of Layout
+- [X] T019 Implement tab keybindings: `Ctrl+T`, `Ctrl+W`, `Shift+Left/Right`
+- [X] T020 Wire up tab switching to display correct terminal content
+- [ ] T021 Write integration test for tab lifecycle in `tests/integration/tabs_test.go`
 
 ---
 
-## Phase 4: User Story 2 - Scrollback and History Navigation (Priority: P2)
+## Phase 3: Terminal Emulator (US3) 🎯 MVP
 
-**Goal**: Scroll through terminal output history using mouse and keyboard
+**Purpose**: Proper VT100/ANSI terminal emulation with transparent feel
 
-**Independent Test**: Run commands with long output, scroll up/down, verify smooth navigation
+### Terminal Core
 
-### Implementation for User Story 2
+- [X] T030 [P] Create `internal/terminal/buffer.go` - ScreenBuffer and ScrollbackBuffer
+- [X] T031 [P] Create `internal/terminal/cell.go` - Cell struct with rune and style
+- [X] T032 Create `internal/terminal/terminal.go` - Terminal struct managing buffers
+- [X] T033 Implement basic ANSI escape sequence parsing (cursor, colors, clear)
+- [X] T034 Implement scrollback append when lines scroll off screen
+- [X] T035 Implement `Terminal.Write([]byte)` - process PTY output
+- [ ] T036 Write unit tests for terminal buffer in `internal/terminal/buffer_test.go`
 
-- [ ] T043 [P] [US2] Add scrollback buffer to pane in internal/views/pane.go
-- [ ] T044 [US2] Implement mouse wheel scroll handling in internal/views/pane.go
-- [ ] T045 [US2] Implement keyboard scroll (Page Up/Down) in internal/views/pane.go
-- [ ] T046 [US2] Implement half-page scroll (Ctrl+U/D) in internal/views/pane.go
-- [ ] T047 [US2] Implement jump-to-bottom action in internal/keybindings/actions.go
-- [ ] T048 [US2] Implement scroll-off margin behavior in internal/scrollback/renderer.go
-- [ ] T049 [US2] Implement "new content" indicator when scrolled up in internal/views/pane.go
-- [ ] T050 [US2] Add scroll keybindings to default preset in internal/keybindings/presets.go
-- [ ] T051 [US2] Write integration test for scrollback in tests/integration/scroll_test.go
-- [ ] T052 [US2] Write benchmark for scroll performance in tests/benchmark/scroll_bench_test.go
+### Terminal Rendering
 
-**Checkpoint**: User Story 2 complete - scrollback navigation working
+- [X] T037 Create `internal/terminal/renderer.go` - render buffer to tcell screen
+- [X] T038 Implement viewport scrolling (mouse wheel, keyboard)
+- [X] T039 Implement scroll position indicator (optional visual)
+- [X] T040 Wire terminal rendering into GUI draw loop
 
----
+### PTY Integration Fix
 
-## Phase 5: User Story 3 - Copy and Paste Operations (Priority: P3)
-
-**Goal**: Select text, copy to clipboard, paste from clipboard
-
-**Independent Test**: Select text with mouse, copy, paste into another app
-
-### Implementation for User Story 3
-
-- [ ] T053 [P] [US3] Implement clipboard interface in internal/clipboard/clipboard.go
-- [ ] T054 [P] [US3] Implement Linux clipboard (xclip/xsel) in internal/clipboard/clipboard_linux.go
-- [ ] T055 [P] [US3] Implement macOS clipboard (pbcopy) in internal/clipboard/clipboard_darwin.go
-- [ ] T056 [US3] Implement OSC 52 fallback in internal/clipboard/clipboard.go
-- [ ] T057 [US3] Write unit tests for clipboard in internal/clipboard/clipboard_test.go
-- [ ] T058 [P] [US3] Implement selection state in internal/scrollback/buffer.go
-- [ ] T059 [US3] Implement line-based selection in internal/scrollback/buffer.go
-- [ ] T060 [US3] Implement rectangular selection in internal/scrollback/buffer.go
-- [ ] T061 [US3] Implement selection rendering (highlight) in internal/scrollback/renderer.go
-- [ ] T062 [US3] Implement copy mode context in internal/contexts/copy.go
-- [ ] T063 [US3] Implement mouse drag selection in internal/views/pane.go
-- [ ] T064 [US3] Implement keyboard selection (visual mode) in internal/contexts/copy.go
-- [ ] T065 [US3] Implement copy action in internal/keybindings/actions.go
-- [ ] T066 [US3] Implement paste action in internal/keybindings/actions.go
-- [ ] T067 [US3] Add copy/paste keybindings to preset in internal/keybindings/presets.go
-- [ ] T068 [US3] Write integration test for clipboard in tests/integration/clipboard_test.go
-
-**Checkpoint**: User Story 3 complete - copy/paste working
+- [X] T041 Fix PTY output refresh - ensure GUI redraws when PTY has new data
+- [X] T042 Implement proper PTY resize on terminal/window resize
 
 ---
 
-## Phase 6: User Story 4 - Session Persistence and Restoration (Priority: P4)
+## Phase 4: Text Selection & Clipboard (US3) 🎯 MVP
 
-**Goal**: Save and restore terminal layouts across application restarts
+**Purpose**: Native X11-style selection with automatic clipboard copy
 
-**Independent Test**: Create layout, save, exit, restore, verify layout matches
+### Selection Logic
 
-### Implementation for User Story 4
+- [X] T050 [P] Create `internal/terminal/selection.go` - Selection struct and Position
+- [X] T051 Implement `OnMouseDown` - start character selection
+- [X] T052 Implement `OnMouseDrag` - extend selection
+- [X] T053 Implement `OnMouseUp` - finalize and copy to clipboard
+- [X] T054 Implement `OnDoubleClick` - select word
+- [X] T055 Implement `OnTripleClick` - select line
+- [X] T056 Implement selection highlighting in renderer
+- [ ] T057 Write unit tests for selection in `internal/terminal/selection_test.go`
 
-- [ ] T069 [P] [US4] Implement session struct in internal/session/session.go
-- [ ] T070 [P] [US4] Implement layout snapshot serialization in internal/session/serializer.go
-- [ ] T071 [US4] Implement session save to JSON file in internal/session/session.go
-- [ ] T072 [US4] Implement session load from JSON file in internal/session/session.go
-- [ ] T073 [US4] Implement layout restoration from snapshot in internal/layout/tree.go
-- [ ] T074 [US4] Implement session list command in internal/session/session.go
-- [ ] T075 [US4] Write unit tests for session in internal/session/session_test.go
-- [ ] T076 [US4] Implement save session action in internal/keybindings/actions.go
-- [ ] T077 [US4] Implement auto-save on exit in internal/gui/gui.go
-- [ ] T078 [US4] Add --restore and --session CLI flags in cmd/glide/main.go
-- [ ] T079 [US4] Add session keybindings to preset in internal/keybindings/presets.go
+### Clipboard Integration
 
-**Checkpoint**: User Story 4 complete - sessions persist
-
----
-
-## Phase 7: User Story 5 - Customizable Keybindings and Configuration (Priority: P5)
-
-**Goal**: Customize keybindings and visual appearance via YAML config
-
-**Independent Test**: Edit config file, reload, verify changes take effect
-
-### Implementation for User Story 5
-
-- [ ] T080 [P] [US5] Implement tmux keybinding preset in internal/keybindings/presets.go
-- [ ] T081 [US5] Implement preset switching logic in internal/keybindings/registry.go
-- [ ] T082 [US5] Implement config file watcher in internal/config/config.go
-- [ ] T083 [US5] Implement runtime config reload action in internal/keybindings/actions.go
-- [ ] T084 [US5] Implement config error reporting with actionable messages in internal/config/validate.go
-- [ ] T085 [P] [US5] Implement help overlay view in internal/views/help.go
-- [ ] T086 [US5] Implement help overlay toggle action in internal/keybindings/actions.go
-- [ ] T087 [US5] Populate help overlay with current keybindings in internal/views/help.go
-- [ ] T088 [US5] Add color scheme support to config in internal/config/config.go
-- [ ] T089 [US5] Apply color scheme to views in internal/views/pane.go
-
-**Checkpoint**: User Story 5 complete - fully customizable
+- [X] T058 Update `internal/clipboard/clipboard_linux.go` - use PRIMARY selection (xclip -selection primary)
+- [X] T059 Ensure clipboard works with selected text automatically
+- [ ] T060 Write integration test for selection/clipboard in `tests/integration/selection_test.go`
 
 ---
 
-## Phase 8: User Story 6 - Visual Feedback and Status Information (Priority: P6)
+## Phase 5: Status Bar (US2) 🎯 MVP
 
-**Goal**: Clear visual indicators for focus, mode, and activity
+**Purpose**: Stylish status bar with tabs and session info
 
-**Independent Test**: Navigate between panes/modes, verify indicators update
+### Status Bar Core
 
-### Implementation for User Story 6
+- [X] T070 [P] Create `internal/statusbar/icons.go` - Nerd Font icon mappings with fallbacks
+- [X] T071 [P] Create `internal/statusbar/colors.go` - StatusBarColors struct
+- [X] T072 Create `internal/statusbar/statusbar.go` - StatusBar struct and rendering
+- [X] T073 Implement tab rendering with icons, names, active highlighting
+- [X] T074 Implement session section with icon and name
+- [X] T075 Implement position configuration (top/bottom)
+- [ ] T076 Write unit tests for status bar in `internal/statusbar/statusbar_test.go`
 
-- [ ] T090 [P] [US6] Implement status bar view in internal/views/statusbar.go
-- [ ] T091 [US6] Display current mode in status bar in internal/views/statusbar.go
-- [ ] T092 [US6] Implement focused pane border highlight in internal/views/pane.go
-- [ ] T093 [US6] Implement activity indicator for background panes in internal/views/pane.go
-- [ ] T094 [US6] Implement resize mode context in internal/contexts/resize.go
-- [ ] T095 [US6] Implement resize mode visual indicators in internal/views/pane.go
-- [ ] T096 [US6] Add resize keybindings to preset in internal/keybindings/presets.go
+### Tab Display Logic
 
-**Checkpoint**: User Story 6 complete - polished UI
+- [X] T077 Implement auto-generated tab name: icon + CWD (shortened)
+- [X] T078 Implement process detection: show process name if different from shell
+- [X] T079 Implement custom name display when user renamed tab
 
----
+### GUI Integration
 
-## Phase 9: Polish & Cross-Cutting Concerns
-
-**Purpose**: Documentation, performance, and final quality
-
-- [ ] T097 [P] Write user guide in docs/user-guide.md
-- [ ] T098 [P] Write configuration reference in docs/configuration.md
-- [ ] T099 [P] Write keybindings reference in docs/keybindings.md
-- [ ] T100 [P] Write benchmark for render performance in tests/benchmark/render_bench_test.go
-- [ ] T101 Optimize scrollback buffer for 100k lines in internal/scrollback/buffer.go
-- [ ] T102 Add graceful degradation for terminals without mouse in internal/gui/gui.go
-- [ ] T103 Add graceful degradation for limited color support in internal/views/pane.go
-- [ ] T104 Implement exit confirmation for last pane in internal/gui/gui.go
-- [ ] T105 Run quickstart.md validation scenarios
+- [X] T080 Integrate StatusBar into GUI draw loop
+- [X] T081 Handle terminal resize - recalculate status bar and terminal bounds
+- [X] T082 Update tab display on tab change events
 
 ---
 
-## Dependencies & Execution Order
+## Phase 6: Session Persistence (US4)
 
-### Phase Dependencies
+**Purpose**: Auto-save and restore tabs across restarts
 
-- **Setup (Phase 1)**: No dependencies - can start immediately
-- **Foundational (Phase 2)**: Depends on Setup completion - BLOCKS all user stories
-- **User Stories (Phase 3-8)**: All depend on Foundational phase completion
-  - US1 (P1): Can start immediately after Foundational
-  - US2 (P2): Can start after Foundational, integrates with US1 pane view
-  - US3 (P3): Can start after Foundational, uses scrollback from US2
-  - US4 (P4): Can start after Foundational, requires layout from US1
-  - US5 (P5): Can start after Foundational
-  - US6 (P6): Can start after Foundational, enhances US1 views
-- **Polish (Phase 9)**: Depends on all user stories being complete
+### Session Core
 
-### User Story Dependencies
+- [ ] T090 [P] Create `internal/session/state.go` - Session and TabState structs
+- [ ] T091 [P] Create `internal/session/serializer.go` - JSON marshal/unmarshal
+- [ ] T092 Create `internal/session/session.go` - SessionManager
+- [ ] T093 Implement `SaveSession()` - serialize current tabs to JSON file
+- [ ] T094 Implement `LoadSession()` - deserialize and restore tabs
+- [ ] T095 Implement auto-save on application exit
+- [ ] T096 Implement auto-restore on application start
+- [ ] T097 Write unit tests for session in `internal/session/session_test.go`
+
+### Session Integration
+
+- [ ] T098 Wire session save into GUI quit handler
+- [ ] T099 Wire session restore into GUI initialization
+- [ ] T100 Handle session file location (XDG config dir)
+- [ ] T101 Write integration test for session persistence in `tests/integration/session_test.go`
+
+---
+
+## Phase 7: Configuration Updates
+
+**Purpose**: Update config for new features
+
+### Config Schema
+
+- [ ] T110 [P] Update `internal/config/config.go` - add StatusBar, Session sections
+- [ ] T111 [P] Update `internal/config/defaults.go` - new default values
+- [ ] T112 Update `internal/config/validate.go` - validate new fields
+- [ ] T113 Update keybindings config for tab shortcuts
+- [ ] T114 Write tests for new config options in `internal/config/config_test.go`
+
+### Keybindings Update
+
+- [ ] T115 Update `internal/keybindings/presets.go` - new default preset for tabs
+- [ ] T116 Remove obsolete mode-based bindings
+- [ ] T117 Add tab management bindings (new tab, close, navigate, reorder, rename)
+
+---
+
+## Phase 8: Polish & Integration
+
+**Purpose**: Final integration and cleanup
+
+- [ ] T120 Update `cmd/glide/main.go` - wire all components together
+- [ ] T121 Implement `--session` flag for named sessions
+- [ ] T122 Implement inline tab rename UI (simple input mode)
+- [ ] T123 Add graceful exit confirmation when closing last tab (if configured)
+- [ ] T124 Performance testing - ensure smooth scrolling with 100k lines
+- [ ] T125 Update README.md with new features and keybindings
+- [ ] T126 Final integration test - full user workflow
+
+---
+
+## Dependency Graph
 
 ```
-         ┌──────────────────────────────────────────┐
-         │          Phase 2: Foundational           │
-         │  (config, PTY, scrollback, keybindings)  │
-         └──────────────────┬───────────────────────┘
-                            │
-         ┌──────────────────┼──────────────────┐
-         │                  │                  │
-         ▼                  ▼                  ▼
-    ┌─────────┐       ┌─────────┐       ┌─────────┐
-    │   US1   │       │   US5   │       │   US6   │
-    │ (Panes) │       │(Config) │       │(Visual) │
-    └────┬────┘       └─────────┘       └─────────┘
-         │
-    ┌────┴────┐
-    ▼         ▼
-┌─────────┐  ┌─────────┐
-│   US2   │  │   US4   │
-│(Scroll) │  │(Session)│
-└────┬────┘  └─────────┘
+Phase 1 (Cleanup)
      │
      ▼
-┌─────────┐
-│   US3   │
-│ (Copy)  │
-└─────────┘
-```
-
-### Parallel Opportunities
-
-**Within Phase 2 (Foundational)**:
-```
-T006, T007, T008 (config)     ──┐
-T011, T012 (PTY)              ──┼── Can run in parallel
-T014, T015 (scrollback)       ──┤
-T017, T018, T019 (keybindings)──┘
-```
-
-**Within Phase 3 (US1)**:
-```
-T022, T023 (layout tree)      ──┐
-T028 (pane view)              ──┼── Can run in parallel
-T032 (context manager)        ──┤
-T035 (GUI struct)             ──┘
-```
-
-**Across User Stories** (after US1 complete):
-```
-US2, US4, US5, US6 can proceed in parallel if team has capacity
-US3 waits for US2 scrollback integration
+Phase 2 (Tabs) ◄────────────┐
+     │                      │
+     ▼                      │
+Phase 3 (Terminal) ─────────┤
+     │                      │
+     ▼                      │
+Phase 4 (Selection) ────────┤
+     │                      │
+     ▼                      │
+Phase 5 (Status Bar) ◄──────┘
+     │
+     ▼
+Phase 6 (Session)
+     │
+     ▼
+Phase 7 (Config)
+     │
+     ▼
+Phase 8 (Polish)
 ```
 
 ---
 
-## Implementation Strategy
+## Estimated Effort
 
-### MVP First (User Story 1 Only)
-
-1. Complete Phase 1: Setup ✓
-2. Complete Phase 2: Foundational (config, PTY, scrollback buffer, keybindings)
-3. Complete Phase 3: User Story 1 (panes, splits, navigation)
-4. **STOP and VALIDATE**: Test basic multiplexer independently
-5. Deploy/demo if ready - this is a usable product!
-
-### Incremental Delivery
-
-| Milestone | Stories | Value Delivered |
-|-----------|---------|-----------------|
-| MVP | US1 | Basic terminal multiplexer |
-| Alpha | US1 + US2 | Multiplexer with easy scrollback |
-| Beta | US1-4 | Full featured multiplexer |
-| Release | US1-6 | Polished, customizable multiplexer |
-
-### Estimated Effort
-
-| Phase | Tasks | Estimated Hours |
-|-------|-------|-----------------|
-| Setup | 5 | 2h |
-| Foundational | 16 | 24h |
-| US1 (Panes) | 23 | 34h |
-| US2 (Scroll) | 10 | 16h |
-| US3 (Copy) | 16 | 24h |
-| US4 (Session) | 11 | 16h |
-| US5 (Config) | 10 | 16h |
-| US6 (Visual) | 7 | 8h |
-| Polish | 9 | 12h |
-| **Total** | **107** | **~152h** |
-
----
-
-## Notes
-
-- [P] tasks = different files, no dependencies within phase
-- [USn] label maps task to specific user story for traceability
-- All tests use Go's standard testing with testify assertions
-- Commit after each task or logical group
-- Benchmarks required before performance optimization
-- Stop at any checkpoint to validate story independently
+| Phase | Tasks | Complexity | Est. Hours |
+|-------|-------|------------|------------|
+| 1. Cleanup | 5 | Low | 2h |
+| 2. Tabs | 12 | Medium | 6h |
+| 3. Terminal | 13 | High | 10h |
+| 4. Selection | 11 | Medium | 6h |
+| 5. Status Bar | 13 | Medium | 6h |
+| 6. Session | 12 | Medium | 5h |
+| 7. Config | 8 | Low | 3h |
+| 8. Polish | 7 | Medium | 4h |
+| **Total** | **81** | | **~42h** |

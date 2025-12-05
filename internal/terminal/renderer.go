@@ -1,0 +1,108 @@
+package terminal
+
+import (
+	"github.com/gdamore/tcell/v2"
+)
+
+// Renderer handles rendering a terminal to a tcell screen.
+type Renderer struct {
+	screen tcell.Screen
+}
+
+// NewRenderer creates a new terminal renderer.
+func NewRenderer(screen tcell.Screen) *Renderer {
+	return &Renderer{screen: screen}
+}
+
+// Render draws the terminal content to the screen within the given bounds.
+// x0, y0 is the top-left corner, x1, y1 is the bottom-right (exclusive).
+func (r *Renderer) Render(t *Terminal, x0, y0, x1, y1 int, showCursor bool) {
+	width := x1 - x0
+	height := y1 - y0
+
+	termWidth, termHeight := t.Size()
+
+	for row := 0; row < height && row < termHeight; row++ {
+		line := t.GetLine(row)
+		if line == nil {
+			continue
+		}
+
+		for col := 0; col < width && col < termWidth; col++ {
+			cell := line.GetCell(col)
+			style := cell.Style
+
+			// Highlight if in selection
+			pos := Position{Row: row - t.ScrollOffset(), Col: col}
+			if t.Selection().Contains(pos) {
+				style = style.Reverse(true)
+			}
+
+			r.screen.SetContent(x0+col, y0+row, cell.Rune, nil, style)
+		}
+
+		// Fill remaining columns with spaces
+		for col := termWidth; col < width; col++ {
+			r.screen.SetContent(x0+col, y0+row, ' ', nil, tcell.StyleDefault)
+		}
+	}
+
+	// Fill remaining rows with empty lines
+	for row := termHeight; row < height; row++ {
+		for col := 0; col < width; col++ {
+			r.screen.SetContent(x0+col, y0+row, ' ', nil, tcell.StyleDefault)
+		}
+	}
+
+	// Draw cursor
+	if showCursor && t.CursorVisible() {
+		cursor := t.Cursor()
+		if cursor.Col >= 0 && cursor.Col < width && cursor.Row >= 0 && cursor.Row < height {
+			// Get current cell at cursor position
+			cell := t.GetCell(cursor.Col, cursor.Row)
+			// Draw cursor by reversing colors
+			cursorStyle := cell.Style.Reverse(true)
+			r.screen.SetContent(x0+cursor.Col, y0+cursor.Row, cell.Rune, nil, cursorStyle)
+		}
+	}
+}
+
+// RenderScrollIndicator draws a scroll position indicator.
+func (r *Renderer) RenderScrollIndicator(t *Terminal, x, y0, y1 int) {
+	height := y1 - y0
+	if height <= 0 {
+		return
+	}
+
+	scrollbackCount := t.ScrollbackCount()
+	if scrollbackCount == 0 {
+		return
+	}
+
+	scrollOffset := t.ScrollOffset()
+	if scrollOffset == 0 {
+		return
+	}
+
+	// Calculate indicator position
+	total := scrollbackCount + height
+	pos := float64(scrollbackCount-scrollOffset) / float64(total)
+	indicatorY := y0 + int(pos*float64(height))
+
+	if indicatorY >= y1 {
+		indicatorY = y1 - 1
+	}
+
+	// Draw the indicator
+	style := tcell.StyleDefault.Foreground(tcell.ColorYellow)
+	r.screen.SetContent(x, indicatorY, '█', nil, style)
+}
+
+// ClearArea clears a rectangular area of the screen.
+func (r *Renderer) ClearArea(x0, y0, x1, y1 int, style tcell.Style) {
+	for y := y0; y < y1; y++ {
+		for x := x0; x < x1; x++ {
+			r.screen.SetContent(x, y, ' ', nil, style)
+		}
+	}
+}

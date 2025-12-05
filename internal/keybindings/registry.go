@@ -9,29 +9,16 @@ import (
 )
 
 // Mode represents the context where a keybinding is active.
+// In tab-based architecture, we only use Global mode (transparent terminal).
 type Mode int
 
 const (
-	ModeNormal Mode = iota
-	ModeCopy
-	ModeResize
-	ModeGlobal
+	ModeGlobal Mode = iota
 )
 
 // String returns the string representation of the mode.
 func (m Mode) String() string {
-	switch m {
-	case ModeNormal:
-		return "normal"
-	case ModeCopy:
-		return "copy"
-	case ModeResize:
-		return "resize"
-	case ModeGlobal:
-		return "global"
-	default:
-		return "unknown"
-	}
+	return "global"
 }
 
 // Key represents a key combination.

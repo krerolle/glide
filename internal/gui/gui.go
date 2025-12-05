@@ -3,35 +3,46 @@ package gui
 import (
 	"fmt"
 	"sync"
+	"time"
 
 	"github.com/gdamore/tcell/v2"
+	"github.com/glide-term/glide/internal/clipboard"
 	"github.com/glide-term/glide/internal/config"
-	"github.com/glide-term/glide/internal/contexts"
 	"github.com/glide-term/glide/internal/keybindings"
-	"github.com/glide-term/glide/internal/layout"
-	"github.com/glide-term/glide/internal/views"
+	"github.com/glide-term/glide/internal/pty"
+	"github.com/glide-term/glide/internal/statusbar"
+	"github.com/glide-term/glide/internal/tabs"
+	"github.com/glide-term/glide/internal/terminal"
 )
 
-// Gui is the main GUI controller.
+// Gui is the main GUI controller for the tab-based terminal.
 type Gui struct {
-	screen      tcell.Screen
-	config      *config.Config
-	layout      *layout.Layout
-	paneManager *views.PaneManager
-	registry    *keybindings.Registry
-	contexts    *contexts.Manager
-	actions     *ActionHandler
+	screen     tcell.Screen
+	config     *config.Config
+	tabManager *tabs.Manager
+	statusBar  *statusbar.StatusBar
+	registry   *keybindings.Registry
+	clipboard  clipboard.Clipboard
 
 	mu         sync.RWMutex
 	running    bool
 	needRedraw bool
+
+	// Terminal instances per tab
+	terminals map[string]*terminal.Terminal
+	renderer  *terminal.Renderer
+
+	// Mouse state for selection
+	lastClickTime time.Time
+	clickCount    int
 
 	onQuit func()
 }
 
 // Options holds GUI initialization options.
 type Options struct {
-	Config *config.Config
+	Config      *config.Config
+	SessionName string
 }
 
 // New creates a new GUI instance.
@@ -46,6 +57,7 @@ func New(opts Options) (*Gui, error) {
 	}
 
 	screen.EnableMouse()
+	screen.EnablePaste()
 
 	cfg := opts.Config
 	if cfg == nil {
@@ -55,26 +67,38 @@ func New(opts Options) (*Gui, error) {
 	registry := keybindings.NewRegistry()
 	keybindings.LoadDefaultPreset(registry)
 
-	paneConfig := views.PaneConfig{
-		Shell:           cfg.General.Shell,
-		CWD:             "",
-		ScrollbackLines: cfg.General.ScrollbackLines,
+	tabManager := tabs.NewManager()
+
+	sessionName := opts.SessionName
+	if sessionName == "" {
+		sessionName = "main"
 	}
-	paneManager := views.NewPaneManager(paneConfig)
+
+	sbConfig := statusbar.Config{
+		Position:     statusbar.PositionBottom,
+		SessionName:  sessionName,
+		UseNerdFonts: true,
+		Colors:       statusbar.DefaultColors(),
+	}
+	sb := statusbar.New(screen, tabManager, sbConfig)
 
 	g := &Gui{
-		screen:      screen,
-		config:      cfg,
-		paneManager: paneManager,
-		registry:    registry,
-		running:     false,
-		needRedraw:  true,
+		screen:     screen,
+		config:     cfg,
+		tabManager: tabManager,
+		statusBar:  sb,
+		registry:   registry,
+		clipboard:  clipboard.New(),
+		terminals:  make(map[string]*terminal.Terminal),
+		renderer:   terminal.NewRenderer(screen),
+		running:    false,
+		needRedraw: true,
 	}
 
-	g.actions = NewActionHandler(g)
-	g.contexts = contexts.NewManager(g)
-	normalCtx := contexts.NewNormalContext(g.contexts, registry)
-	g.contexts.RegisterContext(normalCtx)
+	// Notify GUI when tabs change
+	tabManager.SetOnChange(func() {
+		g.Refresh()
+	})
 
 	return g, nil
 }
@@ -85,21 +109,30 @@ func (g *Gui) Run() error {
 	g.running = true
 	g.mu.Unlock()
 
-	initialPane, err := g.paneManager.CreatePane()
-	if err != nil {
-		return fmt.Errorf("failed to create initial pane: %w", err)
+	// Create initial tab
+	if err := g.createNewTab(); err != nil {
+		return fmt.Errorf("failed to create initial tab: %w", err)
 	}
 
-	width, height := g.screen.Size()
-	bounds := layout.Rectangle{X0: 0, Y0: 0, X1: width, Y1: height - 1}
-	g.layout = layout.NewLayout(initialPane, bounds)
-	initialPane.SetBounds(bounds)
+	ticker := time.NewTicker(16 * time.Millisecond) // ~60fps
+	defer ticker.Stop()
 
 	for g.isRunning() {
-		g.processEvents()
+		// Process all pending events
+		for g.screen.HasPendingEvent() {
+			ev := g.screen.PollEvent()
+			if ev != nil {
+				g.handleEvent(ev)
+			}
+		}
+
+		// Redraw if needed
 		if g.needsRedraw() {
 			g.draw()
 		}
+
+		// Wait for next frame
+		<-ticker.C
 	}
 
 	return nil
@@ -133,50 +166,20 @@ func (g *Gui) Size() (width, height int) {
 	return g.screen.Size()
 }
 
-// Layout returns the current layout.
-func (g *Gui) Layout() *layout.Layout {
-	return g.layout
+// Close cleans up GUI resources.
+func (g *Gui) Close() {
+	g.tabManager.CloseAll()
+	g.screen.Fini()
 }
 
-// PaneManager returns the pane manager.
-func (g *Gui) PaneManager() *views.PaneManager {
-	return g.paneManager
-}
-
-// Registry returns the keybinding registry.
-func (g *Gui) Registry() *keybindings.Registry {
-	return g.registry
+// TabManager returns the tab manager.
+func (g *Gui) TabManager() *tabs.Manager {
+	return g.tabManager
 }
 
 // Config returns the configuration.
 func (g *Gui) Config() *config.Config {
 	return g.config
-}
-
-// Close cleans up GUI resources.
-func (g *Gui) Close() {
-	g.paneManager.CloseAll()
-	g.screen.Fini()
-}
-
-// FocusedPaneWrite writes data to the focused pane.
-func (g *Gui) FocusedPaneWrite(data []byte) error {
-	pane := g.paneManager.FocusedPane()
-	if pane == nil {
-		return fmt.Errorf("no focused pane")
-	}
-	_, err := pane.Write(data)
-	return err
-}
-
-// ExecuteAction executes a named action.
-func (g *Gui) ExecuteAction(action string) error {
-	return g.actions.Execute(action)
-}
-
-// RequestMode requests a mode change.
-func (g *Gui) RequestMode(mode contexts.Mode) {
-	g.contexts.SetMode(mode)
 }
 
 func (g *Gui) isRunning() bool {
@@ -191,16 +194,7 @@ func (g *Gui) needsRedraw() bool {
 	return g.needRedraw
 }
 
-func (g *Gui) processEvents() {
-	if !g.screen.HasPendingEvent() {
-		return
-	}
-
-	ev := g.screen.PollEvent()
-	if ev == nil {
-		return
-	}
-
+func (g *Gui) handleEvent(ev tcell.Event) {
 	switch ev := ev.(type) {
 	case *tcell.EventKey:
 		g.handleKeyEvent(ev)
@@ -208,70 +202,300 @@ func (g *Gui) processEvents() {
 		g.handleMouseEvent(ev)
 	case *tcell.EventResize:
 		g.handleResize(ev)
+	case *tcell.EventPaste:
+		g.handlePaste(ev)
 	}
 }
 
 func (g *Gui) handleKeyEvent(ev *tcell.EventKey) {
-	g.contexts.HandleKey(ev)
-	g.Refresh()
+	// First check if it's a bound action
+	key := keybindings.Key{
+		Rune:      ev.Rune(),
+		Key:       ev.Key(),
+		Modifiers: ev.Modifiers(),
+	}
+
+	if action, ok := g.registry.Lookup(key, keybindings.ModeGlobal); ok {
+		g.executeAction(action)
+		g.Refresh()
+		return
+	}
+
+	// Otherwise, forward to active terminal
+	tab := g.tabManager.ActiveTab()
+	if tab == nil {
+		return
+	}
+
+	// Convert key event to bytes and send to PTY
+	data := g.keyEventToBytes(ev)
+	if len(data) > 0 {
+		tab.Write(data)
+	}
 }
 
 func (g *Gui) handleMouseEvent(ev *tcell.EventMouse) {
 	x, y := ev.Position()
 	buttons := ev.Buttons()
 
+	// Get terminal bounds
+	_, termY0, _, termY1 := g.terminalBounds()
+
+	// Check if click is in terminal area
+	if y < termY0 || y >= termY1 {
+		return
+	}
+
+	// Convert to terminal coordinates
+	termRow := y - termY0
+
+	tab := g.tabManager.ActiveTab()
+	if tab == nil {
+		return
+	}
+
+	term := g.terminals[tab.ID]
+	if term == nil {
+		return
+	}
+
 	switch {
 	case buttons&tcell.WheelUp != 0:
-		if pane := g.paneAtPosition(x, y); pane != nil {
-			pane.ScrollUp(g.config.General.ScrollHeight)
-			g.Refresh()
-		}
+		term.ScrollUp(3)
+		g.Refresh()
 	case buttons&tcell.WheelDown != 0:
-		if pane := g.paneAtPosition(x, y); pane != nil {
-			pane.ScrollDown(g.config.General.ScrollHeight)
-			g.Refresh()
-		}
+		term.ScrollDown(3)
+		g.Refresh()
 	case buttons&tcell.Button1 != 0:
-		if paneInfo := g.layout.FindPaneAt(x, y); paneInfo != nil {
-			g.paneManager.FocusPane(paneInfo.ID())
-			g.layout.SetFocusedPane(paneInfo)
-			g.Refresh()
+		g.handleMouseClick(x, termRow, term)
+	case buttons == tcell.ButtonNone:
+		// Mouse up - finalize selection and copy
+		sel := term.Selection()
+		if sel.IsActive() {
+			text := sel.GetSelectedText(func(row int) *terminal.Line {
+				return term.GetLine(row)
+			}, g.config.General.ScrollbackLines)
+			if text != "" {
+				g.clipboard.CopyPrimary(text)
+			}
 		}
 	}
+}
+
+func (g *Gui) handleMouseClick(x, row int, term *terminal.Terminal) {
+	now := time.Now()
+	pos := terminal.Position{Row: row, Col: x}
+
+	// Detect double/triple click
+	if now.Sub(g.lastClickTime) < 400*time.Millisecond {
+		g.clickCount++
+	} else {
+		g.clickCount = 1
+	}
+	g.lastClickTime = now
+
+	sel := term.Selection()
+	width, _ := term.Size()
+
+	switch g.clickCount {
+	case 1:
+		sel.OnMouseDown(pos)
+	case 2:
+		sel.OnDoubleClick(pos, func(row int) *terminal.Line {
+			return term.GetLine(row)
+		})
+	case 3:
+		sel.OnTripleClick(pos, width)
+		g.clickCount = 0
+	}
+
+	g.Refresh()
 }
 
 func (g *Gui) handleResize(ev *tcell.EventResize) {
 	g.screen.Sync()
 	width, height := ev.Size()
 
-	bounds := layout.Rectangle{X0: 0, Y0: 0, X1: width, Y1: height - 1}
-	g.layout.SetBounds(bounds)
-	g.layout.Recalculate()
-	g.updatePaneBounds()
+	// Resize all terminals
+	_, termY0, _, termY1 := g.terminalBoundsFor(width, height)
+	termHeight := termY1 - termY0
+
+	for _, term := range g.terminals {
+		term.Resize(width, termHeight)
+	}
+
+	// Resize PTYs
+	for _, tab := range g.tabManager.Tabs() {
+		if p, ok := tab.PTY().(*pty.PTY); ok {
+			p.Resize(uint16(termHeight), uint16(width))
+		}
+	}
+
 	g.Refresh()
 }
 
-func (g *Gui) paneAtPosition(x, y int) *views.Pane {
-	paneInfo := g.layout.FindPaneAt(x, y)
-	if paneInfo == nil {
-		return nil
+func (g *Gui) handlePaste(ev *tcell.EventPaste) {
+	// Get pasted text
+	// Note: tcell.EventPaste doesn't directly give us the text
+	// We need to use the clipboard instead
+	if text, err := g.clipboard.Paste(); err == nil && text != "" {
+		tab := g.tabManager.ActiveTab()
+		if tab != nil {
+			tab.Write([]byte(text))
+		}
 	}
-	pane, _ := g.paneManager.GetPane(paneInfo.ID())
-	return pane
 }
 
-func (g *Gui) updatePaneBounds() {
-	for _, paneInfo := range g.layout.AllPanes() {
-		node := g.layout.FindNode(paneInfo)
-		if node == nil {
-			continue
-		}
-		pane, ok := g.paneManager.GetPane(paneInfo.ID())
-		if !ok {
-			continue
-		}
-		pane.SetBounds(node.Bounds())
+func (g *Gui) executeAction(action string) {
+	switch action {
+	case "new_tab":
+		g.createNewTab()
+	case "close_tab":
+		g.closeCurrentTab()
+	case "next_tab":
+		g.tabManager.NextTab()
+	case "prev_tab":
+		g.tabManager.PrevTab()
+	case "move_tab_left":
+		g.tabManager.MoveLeft()
+	case "move_tab_right":
+		g.tabManager.MoveRight()
+	case "rename_tab":
+		// TODO: Implement inline rename
+	case "scroll_page_up":
+		g.scrollPageUp()
+	case "scroll_page_down":
+		g.scrollPageDown()
+	case "scroll_top":
+		g.scrollTop()
+	case "scroll_bottom":
+		g.scrollBottom()
+	case "save_session":
+		// TODO: Implement session save
+	case "show_help":
+		// TODO: Implement help display
 	}
+}
+
+func (g *Gui) createNewTab() error {
+	tab := g.tabManager.CreateTab()
+
+	width, height := g.screen.Size()
+	_, termY0, _, termY1 := g.terminalBoundsFor(width, height)
+	termHeight := termY1 - termY0
+	if termHeight <= 0 {
+		termHeight = height - 1
+	}
+
+	// Create terminal emulator for this tab
+	term := terminal.NewTerminal(width, termHeight, g.config.General.ScrollbackLines)
+	g.terminals[tab.ID] = term
+
+	// Create PTY
+	shell := g.config.General.Shell
+	p, err := pty.New(shell, tab.CWD)
+	if err != nil {
+		delete(g.terminals, tab.ID)
+		return fmt.Errorf("failed to create PTY: %w", err)
+	}
+
+	p.Resize(uint16(termHeight), uint16(width))
+	tab.SetPTY(p)
+
+	// Set up output handler - THIS IS CRITICAL for displaying content
+	go func() {
+		buf := make([]byte, 32*1024)
+		for {
+			n, err := p.Read(buf)
+			if err != nil {
+				// PTY closed
+				if tab.OnExit() != nil {
+					tab.OnExit()(nil)
+				}
+				return
+			}
+			if n > 0 {
+				term.Write(buf[:n])
+				g.Refresh()
+			}
+		}
+	}()
+
+	return nil
+}
+
+func (g *Gui) closeCurrentTab() {
+	tab := g.tabManager.ActiveTab()
+	if tab == nil {
+		return
+	}
+
+	// Clean up terminal
+	delete(g.terminals, tab.ID)
+
+	// Close the tab (this also closes the PTY)
+	if err := g.tabManager.CloseActive(); err == tabs.ErrNoTabs {
+		// Last tab closed, quit
+		g.Quit()
+	}
+}
+
+func (g *Gui) scrollPageUp() {
+	tab := g.tabManager.ActiveTab()
+	if tab == nil {
+		return
+	}
+	if term := g.terminals[tab.ID]; term != nil {
+		_, height := term.Size()
+		term.ScrollUp(height / 2)
+		g.Refresh()
+	}
+}
+
+func (g *Gui) scrollPageDown() {
+	tab := g.tabManager.ActiveTab()
+	if tab == nil {
+		return
+	}
+	if term := g.terminals[tab.ID]; term != nil {
+		_, height := term.Size()
+		term.ScrollDown(height / 2)
+		g.Refresh()
+	}
+}
+
+func (g *Gui) scrollTop() {
+	tab := g.tabManager.ActiveTab()
+	if tab == nil {
+		return
+	}
+	if term := g.terminals[tab.ID]; term != nil {
+		term.ScrollToTop()
+		g.Refresh()
+	}
+}
+
+func (g *Gui) scrollBottom() {
+	tab := g.tabManager.ActiveTab()
+	if tab == nil {
+		return
+	}
+	if term := g.terminals[tab.ID]; term != nil {
+		term.ScrollToBottom()
+		g.Refresh()
+	}
+}
+
+func (g *Gui) terminalBounds() (x0, y0, x1, y1 int) {
+	width, height := g.screen.Size()
+	return g.terminalBoundsFor(width, height)
+}
+
+func (g *Gui) terminalBoundsFor(width, height int) (x0, y0, x1, y1 int) {
+	if g.statusBar.Position() == statusbar.PositionTop {
+		return 0, 1, width, height
+	}
+	return 0, 0, width, height - 1
 }
 
 func (g *Gui) draw() {
@@ -280,95 +504,108 @@ func (g *Gui) draw() {
 	g.mu.Unlock()
 
 	g.screen.Clear()
-	g.drawPanes()
+
+	// Draw terminal content
+	g.drawTerminal()
+
+	// Draw status bar
 	g.drawStatusBar()
+
 	g.screen.Show()
 }
 
-func (g *Gui) drawPanes() {
-	for _, paneInfo := range g.layout.AllPanes() {
-		pane, ok := g.paneManager.GetPane(paneInfo.ID())
-		if !ok {
-			continue
-		}
-		g.drawPane(pane)
-	}
-}
-
-func (g *Gui) drawPane(pane *views.Pane) {
-	bounds := pane.Bounds()
-	style := tcell.StyleDefault
-
-	if pane.IsFocused() {
-		g.drawBorder(bounds, tcell.StyleDefault.Foreground(tcell.ColorGreen))
-	} else {
-		g.drawBorder(bounds, tcell.StyleDefault.Foreground(tcell.ColorGray))
+func (g *Gui) drawTerminal() {
+	tab := g.tabManager.ActiveTab()
+	if tab == nil {
+		return
 	}
 
-	contentBounds := layout.Rectangle{
-		X0: bounds.X0 + 1,
-		Y0: bounds.Y0 + 1,
-		X1: bounds.X1 - 1,
-		Y1: bounds.Y1 - 1,
+	term := g.terminals[tab.ID]
+	if term == nil {
+		return
 	}
 
-	lines := pane.VisibleLines()
-	for i, line := range lines {
-		y := contentBounds.Y0 + i
-		if y >= contentBounds.Y1 {
-			break
-		}
-		g.drawText(contentBounds.X0, y, contentBounds.Width(), line.Content, style)
-	}
-}
+	x0, y0, x1, y1 := g.terminalBounds()
+	g.renderer.Render(term, x0, y0, x1, y1, true)
 
-func (g *Gui) drawBorder(bounds layout.Rectangle, style tcell.Style) {
-	for x := bounds.X0; x < bounds.X1; x++ {
-		g.screen.SetContent(x, bounds.Y0, tcell.RuneHLine, nil, style)
-		g.screen.SetContent(x, bounds.Y1-1, tcell.RuneHLine, nil, style)
-	}
-	for y := bounds.Y0; y < bounds.Y1; y++ {
-		g.screen.SetContent(bounds.X0, y, tcell.RuneVLine, nil, style)
-		g.screen.SetContent(bounds.X1-1, y, tcell.RuneVLine, nil, style)
-	}
-	g.screen.SetContent(bounds.X0, bounds.Y0, tcell.RuneULCorner, nil, style)
-	g.screen.SetContent(bounds.X1-1, bounds.Y0, tcell.RuneURCorner, nil, style)
-	g.screen.SetContent(bounds.X0, bounds.Y1-1, tcell.RuneLLCorner, nil, style)
-	g.screen.SetContent(bounds.X1-1, bounds.Y1-1, tcell.RuneLRCorner, nil, style)
-}
-
-func (g *Gui) drawText(x, y, maxWidth int, text string, style tcell.Style) {
-	col := 0
-	for _, r := range text {
-		if col >= maxWidth {
-			break
-		}
-		if r == '\n' || r == '\r' {
-			continue
-		}
-		g.screen.SetContent(x+col, y, r, nil, style)
-		col++
+	// Draw scroll indicator if scrolled
+	if term.ScrollOffset() > 0 {
+		g.renderer.RenderScrollIndicator(term, x1-1, y0, y1)
 	}
 }
 
 func (g *Gui) drawStatusBar() {
 	width, height := g.screen.Size()
-	y := height - 1
-	style := tcell.StyleDefault.Background(tcell.ColorBlue).Foreground(tcell.ColorWhite)
+	y := g.statusBar.GetY(height)
+	g.statusBar.Render(width, y)
+}
 
-	for x := 0; x < width; x++ {
-		g.screen.SetContent(x, y, ' ', nil, style)
+// keyEventToBytes converts a tcell key event to terminal input bytes.
+func (g *Gui) keyEventToBytes(ev *tcell.EventKey) []byte {
+	// Handle special keys
+	switch ev.Key() {
+	case tcell.KeyRune:
+		return []byte(string(ev.Rune()))
+	case tcell.KeyEnter:
+		return []byte{'\r'}
+	case tcell.KeyBackspace, tcell.KeyBackspace2:
+		return []byte{0x7f}
+	case tcell.KeyTab:
+		return []byte{'\t'}
+	case tcell.KeyEscape:
+		return []byte{0x1b}
+	case tcell.KeyUp:
+		return []byte{0x1b, '[', 'A'}
+	case tcell.KeyDown:
+		return []byte{0x1b, '[', 'B'}
+	case tcell.KeyRight:
+		return []byte{0x1b, '[', 'C'}
+	case tcell.KeyLeft:
+		return []byte{0x1b, '[', 'D'}
+	case tcell.KeyHome:
+		return []byte{0x1b, '[', 'H'}
+	case tcell.KeyEnd:
+		return []byte{0x1b, '[', 'F'}
+	case tcell.KeyPgUp:
+		return []byte{0x1b, '[', '5', '~'}
+	case tcell.KeyPgDn:
+		return []byte{0x1b, '[', '6', '~'}
+	case tcell.KeyInsert:
+		return []byte{0x1b, '[', '2', '~'}
+	case tcell.KeyDelete:
+		return []byte{0x1b, '[', '3', '~'}
+	case tcell.KeyF1:
+		return []byte{0x1b, 'O', 'P'}
+	case tcell.KeyF2:
+		return []byte{0x1b, 'O', 'Q'}
+	case tcell.KeyF3:
+		return []byte{0x1b, 'O', 'R'}
+	case tcell.KeyF4:
+		return []byte{0x1b, 'O', 'S'}
+	case tcell.KeyF5:
+		return []byte{0x1b, '[', '1', '5', '~'}
+	case tcell.KeyF6:
+		return []byte{0x1b, '[', '1', '7', '~'}
+	case tcell.KeyF7:
+		return []byte{0x1b, '[', '1', '8', '~'}
+	case tcell.KeyF8:
+		return []byte{0x1b, '[', '1', '9', '~'}
+	case tcell.KeyF9:
+		return []byte{0x1b, '[', '2', '0', '~'}
+	case tcell.KeyF10:
+		return []byte{0x1b, '[', '2', '1', '~'}
+	case tcell.KeyF11:
+		return []byte{0x1b, '[', '2', '3', '~'}
+	case tcell.KeyF12:
+		return []byte{0x1b, '[', '2', '4', '~'}
+	case tcell.KeyCtrlSpace:
+		return []byte{0x00}
+	default:
+		// Handle Ctrl+letter
+		if ev.Key() >= tcell.KeyCtrlA && ev.Key() <= tcell.KeyCtrlZ {
+			return []byte{byte(ev.Key() - tcell.KeyCtrlA + 1)}
+		}
 	}
 
-	mode := g.contexts.CurrentMode().String()
-	paneCount := g.paneManager.PaneCount()
-	focusedPane := g.paneManager.FocusedPane()
-
-	var title string
-	if focusedPane != nil {
-		title = focusedPane.Title()
-	}
-
-	status := fmt.Sprintf(" [%s] Panes: %d | %s ", mode, paneCount, title)
-	g.drawText(0, y, width, status, style)
+	return nil
 }

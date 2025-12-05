@@ -1,0 +1,442 @@
+package terminal
+
+import (
+	"sync"
+
+	"github.com/gdamore/tcell/v2"
+)
+
+// Terminal represents a VT100/ANSI terminal emulator.
+type Terminal struct {
+	mu         sync.RWMutex
+	screen     *ScreenBuffer
+	scrollback *ScrollbackBuffer
+	cursor     Position
+	selection  *Selection
+	width      int
+	height     int
+
+	// ANSI state
+	cursorStyle   tcell.Style
+	savedCursor   Position
+	savedStyle    tcell.Style
+	scrollTop     int
+	scrollBottom  int
+	altBuffer     *ScreenBuffer
+	usingAltBuffer bool
+
+	// Scroll position for viewing scrollback
+	scrollOffset int
+
+	// Parser state
+	parser *ANSIParser
+}
+
+// Position represents a position in terminal coordinates.
+type Position struct {
+	Row int // Row index (0-based, negative for scrollback)
+	Col int // Column index (0-based)
+}
+
+// NewTerminal creates a new terminal with the given dimensions.
+func NewTerminal(width, height int, scrollbackLines int) *Terminal {
+	t := &Terminal{
+		screen:       NewScreenBuffer(width, height),
+		scrollback:   NewScrollbackBuffer(scrollbackLines),
+		cursor:       Position{Row: 0, Col: 0},
+		selection:    NewSelection(),
+		width:        width,
+		height:       height,
+		cursorStyle:  tcell.StyleDefault,
+		scrollTop:    0,
+		scrollBottom: height - 1,
+	}
+	t.parser = NewANSIParser(t)
+	return t
+}
+
+// Size returns the terminal dimensions.
+func (t *Terminal) Size() (width, height int) {
+	t.mu.RLock()
+	defer t.mu.RUnlock()
+	return t.width, t.height
+}
+
+// Resize changes the terminal dimensions.
+func (t *Terminal) Resize(width, height int) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+
+	if width <= 0 || height <= 0 {
+		return
+	}
+
+	t.width = width
+	t.height = height
+	t.screen.Resize(width, height)
+	t.scrollBottom = height - 1
+
+	// Clamp cursor position
+	if t.cursor.Col >= width {
+		t.cursor.Col = width - 1
+	}
+	if t.cursor.Row >= height {
+		t.cursor.Row = height - 1
+	}
+}
+
+// Write processes PTY output and updates the terminal state.
+func (t *Terminal) Write(data []byte) (int, error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+
+	for _, b := range data {
+		t.parser.ProcessByte(b)
+	}
+
+	return len(data), nil
+}
+
+// GetCell returns the cell at the given screen position.
+func (t *Terminal) GetCell(col, row int) Cell {
+	t.mu.RLock()
+	defer t.mu.RUnlock()
+
+	// Adjust for scroll offset
+	actualRow := row + t.scrollOffset
+
+	// If viewing scrollback
+	if actualRow < 0 {
+		scrollbackIdx := t.scrollback.Count() + actualRow
+		if line := t.scrollback.Get(scrollbackIdx); line != nil {
+			return line.GetCell(col)
+		}
+		return EmptyCell()
+	}
+
+	return t.screen.GetCell(col, actualRow)
+}
+
+// GetLine returns the line at the given screen row.
+func (t *Terminal) GetLine(row int) *Line {
+	t.mu.RLock()
+	defer t.mu.RUnlock()
+
+	// Adjust for scroll offset
+	actualRow := row + t.scrollOffset
+
+	// If viewing scrollback
+	if actualRow < 0 {
+		scrollbackIdx := t.scrollback.Count() + actualRow
+		return t.scrollback.Get(scrollbackIdx)
+	}
+
+	return t.screen.GetLine(actualRow)
+}
+
+// Cursor returns the cursor position.
+func (t *Terminal) Cursor() Position {
+	t.mu.RLock()
+	defer t.mu.RUnlock()
+	return t.cursor
+}
+
+// CursorVisible returns true if the cursor should be visible.
+func (t *Terminal) CursorVisible() bool {
+	t.mu.RLock()
+	defer t.mu.RUnlock()
+	// Cursor is only visible when not scrolled up into scrollback
+	return t.scrollOffset == 0
+}
+
+// Selection returns the current selection.
+func (t *Terminal) Selection() *Selection {
+	return t.selection
+}
+
+// ScrollUp scrolls the viewport up into scrollback.
+func (t *Terminal) ScrollUp(lines int) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+
+	maxScroll := t.scrollback.Count()
+	t.scrollOffset += lines
+	if t.scrollOffset > maxScroll {
+		t.scrollOffset = maxScroll
+	}
+}
+
+// ScrollDown scrolls the viewport down toward current output.
+func (t *Terminal) ScrollDown(lines int) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+
+	t.scrollOffset -= lines
+	if t.scrollOffset < 0 {
+		t.scrollOffset = 0
+	}
+}
+
+// ScrollToBottom scrolls to the current output (no scrollback visible).
+func (t *Terminal) ScrollToBottom() {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.scrollOffset = 0
+}
+
+// ScrollToTop scrolls to the top of scrollback.
+func (t *Terminal) ScrollToTop() {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.scrollOffset = t.scrollback.Count()
+}
+
+// ScrollOffset returns the current scroll offset.
+func (t *Terminal) ScrollOffset() int {
+	t.mu.RLock()
+	defer t.mu.RUnlock()
+	return t.scrollOffset
+}
+
+// ScrollbackCount returns the number of lines in scrollback.
+func (t *Terminal) ScrollbackCount() int {
+	t.mu.RLock()
+	defer t.mu.RUnlock()
+	return t.scrollback.Count()
+}
+
+// MarkDirty marks all lines as needing redraw.
+func (t *Terminal) MarkDirty() {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.screen.MarkAllDirty()
+}
+
+// Clear clears the terminal screen.
+func (t *Terminal) Clear() {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.screen.Clear()
+	t.cursor = Position{Row: 0, Col: 0}
+}
+
+// putChar writes a character at the cursor position.
+func (t *Terminal) putChar(r rune) {
+	if t.cursor.Col >= t.width {
+		t.newline()
+		t.cursor.Col = 0
+	}
+
+	t.screen.SetCell(t.cursor.Col, t.cursor.Row, r, t.cursorStyle)
+	t.cursor.Col++
+}
+
+// newline handles line feed.
+func (t *Terminal) newline() {
+	if t.cursor.Row >= t.scrollBottom {
+		// Scroll up
+		scrolled := t.screen.ScrollUp(1)
+		t.scrollback.AppendLines(scrolled)
+	} else {
+		t.cursor.Row++
+	}
+}
+
+// carriageReturn moves cursor to beginning of line.
+func (t *Terminal) carriageReturn() {
+	t.cursor.Col = 0
+}
+
+// backspace moves cursor back one position.
+func (t *Terminal) backspace() {
+	if t.cursor.Col > 0 {
+		t.cursor.Col--
+	}
+}
+
+// tab moves cursor to next tab stop.
+func (t *Terminal) tab() {
+	t.cursor.Col = ((t.cursor.Col / 8) + 1) * 8
+	if t.cursor.Col >= t.width {
+		t.cursor.Col = t.width - 1
+	}
+}
+
+// moveCursor moves the cursor to the given position (1-based).
+func (t *Terminal) moveCursor(row, col int) {
+	// Convert from 1-based to 0-based
+	row--
+	col--
+
+	if row < 0 {
+		row = 0
+	}
+	if row >= t.height {
+		row = t.height - 1
+	}
+	if col < 0 {
+		col = 0
+	}
+	if col >= t.width {
+		col = t.width - 1
+	}
+
+	t.cursor.Row = row
+	t.cursor.Col = col
+}
+
+// moveCursorUp moves cursor up by n rows.
+func (t *Terminal) moveCursorUp(n int) {
+	t.cursor.Row -= n
+	if t.cursor.Row < 0 {
+		t.cursor.Row = 0
+	}
+}
+
+// moveCursorDown moves cursor down by n rows.
+func (t *Terminal) moveCursorDown(n int) {
+	t.cursor.Row += n
+	if t.cursor.Row >= t.height {
+		t.cursor.Row = t.height - 1
+	}
+}
+
+// moveCursorForward moves cursor forward by n columns.
+func (t *Terminal) moveCursorForward(n int) {
+	t.cursor.Col += n
+	if t.cursor.Col >= t.width {
+		t.cursor.Col = t.width - 1
+	}
+}
+
+// moveCursorBack moves cursor back by n columns.
+func (t *Terminal) moveCursorBack(n int) {
+	t.cursor.Col -= n
+	if t.cursor.Col < 0 {
+		t.cursor.Col = 0
+	}
+}
+
+// saveCursor saves the current cursor position.
+func (t *Terminal) saveCursor() {
+	t.savedCursor = t.cursor
+	t.savedStyle = t.cursorStyle
+}
+
+// restoreCursor restores the saved cursor position.
+func (t *Terminal) restoreCursor() {
+	t.cursor = t.savedCursor
+	t.cursorStyle = t.savedStyle
+}
+
+// eraseInLine erases part of the current line.
+func (t *Terminal) eraseInLine(mode int) {
+	switch mode {
+	case 0: // Erase from cursor to end of line
+		for col := t.cursor.Col; col < t.width; col++ {
+			t.screen.SetCell(col, t.cursor.Row, ' ', tcell.StyleDefault)
+		}
+	case 1: // Erase from start to cursor
+		for col := 0; col <= t.cursor.Col; col++ {
+			t.screen.SetCell(col, t.cursor.Row, ' ', tcell.StyleDefault)
+		}
+	case 2: // Erase entire line
+		t.screen.ClearLine(t.cursor.Row)
+	}
+}
+
+// eraseInDisplay erases part of the display.
+func (t *Terminal) eraseInDisplay(mode int) {
+	switch mode {
+	case 0: // Erase from cursor to end of display
+		t.eraseInLine(0)
+		for row := t.cursor.Row + 1; row < t.height; row++ {
+			t.screen.ClearLine(row)
+		}
+	case 1: // Erase from start to cursor
+		for row := 0; row < t.cursor.Row; row++ {
+			t.screen.ClearLine(row)
+		}
+		t.eraseInLine(1)
+	case 2, 3: // Erase entire display
+		t.screen.Clear()
+	}
+}
+
+// setStyle sets the current text style from SGR parameters.
+func (t *Terminal) setStyle(params []int) {
+	if len(params) == 0 {
+		t.cursorStyle = tcell.StyleDefault
+		return
+	}
+
+	for i := 0; i < len(params); i++ {
+		p := params[i]
+		switch p {
+		case 0: // Reset
+			t.cursorStyle = tcell.StyleDefault
+		case 1: // Bold
+			t.cursorStyle = t.cursorStyle.Bold(true)
+		case 2: // Dim
+			t.cursorStyle = t.cursorStyle.Dim(true)
+		case 3: // Italic
+			t.cursorStyle = t.cursorStyle.Italic(true)
+		case 4: // Underline
+			t.cursorStyle = t.cursorStyle.Underline(true)
+		case 5, 6: // Blink
+			t.cursorStyle = t.cursorStyle.Blink(true)
+		case 7: // Reverse
+			t.cursorStyle = t.cursorStyle.Reverse(true)
+		case 8: // Hidden
+			// Not directly supported by tcell
+		case 9: // Strikethrough
+			t.cursorStyle = t.cursorStyle.StrikeThrough(true)
+		case 22: // Normal intensity
+			t.cursorStyle = t.cursorStyle.Bold(false).Dim(false)
+		case 23: // Not italic
+			t.cursorStyle = t.cursorStyle.Italic(false)
+		case 24: // Not underlined
+			t.cursorStyle = t.cursorStyle.Underline(false)
+		case 25: // Not blinking
+			t.cursorStyle = t.cursorStyle.Blink(false)
+		case 27: // Not reversed
+			t.cursorStyle = t.cursorStyle.Reverse(false)
+		case 29: // Not strikethrough
+			t.cursorStyle = t.cursorStyle.StrikeThrough(false)
+		case 30, 31, 32, 33, 34, 35, 36, 37: // Standard foreground colors
+			t.cursorStyle = t.cursorStyle.Foreground(tcell.Color(p - 30))
+		case 38: // Extended foreground color
+			if i+2 < len(params) && params[i+1] == 5 {
+				// 256 color mode
+				t.cursorStyle = t.cursorStyle.Foreground(tcell.Color(params[i+2]))
+				i += 2
+			} else if i+4 < len(params) && params[i+1] == 2 {
+				// RGB mode
+				t.cursorStyle = t.cursorStyle.Foreground(tcell.NewRGBColor(int32(params[i+2]), int32(params[i+3]), int32(params[i+4])))
+				i += 4
+			}
+		case 39: // Default foreground
+			fg, _, _ := t.cursorStyle.Decompose()
+			_ = fg
+			t.cursorStyle = t.cursorStyle.Foreground(tcell.ColorDefault)
+		case 40, 41, 42, 43, 44, 45, 46, 47: // Standard background colors
+			t.cursorStyle = t.cursorStyle.Background(tcell.Color(p - 40))
+		case 48: // Extended background color
+			if i+2 < len(params) && params[i+1] == 5 {
+				// 256 color mode
+				t.cursorStyle = t.cursorStyle.Background(tcell.Color(params[i+2]))
+				i += 2
+			} else if i+4 < len(params) && params[i+1] == 2 {
+				// RGB mode
+				t.cursorStyle = t.cursorStyle.Background(tcell.NewRGBColor(int32(params[i+2]), int32(params[i+3]), int32(params[i+4])))
+				i += 4
+			}
+		case 49: // Default background
+			t.cursorStyle = t.cursorStyle.Background(tcell.ColorDefault)
+		case 90, 91, 92, 93, 94, 95, 96, 97: // Bright foreground colors
+			t.cursorStyle = t.cursorStyle.Foreground(tcell.Color(p - 90 + 8))
+		case 100, 101, 102, 103, 104, 105, 106, 107: // Bright background colors
+			t.cursorStyle = t.cursorStyle.Background(tcell.Color(p - 100 + 8))
+		}
+	}
+}

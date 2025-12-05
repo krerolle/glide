@@ -147,9 +147,16 @@ func runGlide(cmd *cobra.Command, args []string) error {
 		return fmt.Errorf("failed to load config: %w", err)
 	}
 
+	// Determine session name
+	session := sessionName
+	if session == "" {
+		session = "main"
+	}
+
 	// Create GUI
 	g, err := gui.New(gui.Options{
-		Config: cfg,
+		Config:      cfg,
+		SessionName: session,
 	})
 	if err != nil {
 		return fmt.Errorf("failed to create GUI: %w", err)
@@ -158,14 +165,8 @@ func runGlide(cmd *cobra.Command, args []string) error {
 
 	// TODO: Handle --restore flag for session restoration
 	if restore {
-		// Session restoration will be implemented in Phase 4 (US4)
+		// Session restoration will be implemented in Phase 6 (US4)
 		fmt.Fprintln(os.Stderr, "Warning: Session restoration not yet implemented")
-	}
-
-	// TODO: Handle --session flag
-	if sessionName != "" {
-		// Session management will be implemented in Phase 4 (US4)
-		fmt.Fprintln(os.Stderr, "Warning: Session management not yet implemented")
 	}
 
 	// Run the GUI
