@@ -5,13 +5,13 @@ package keybindings
 func LoadDefaultPreset(r *Registry) error {
 	bindings := map[string]string{
 		// Tab management
-		"ctrl+t":       "new_tab",
-		"ctrl+w":       "close_tab",
-		"shift+right":  "next_tab",
-		"shift+left":   "prev_tab",
+		"ctrl+t":           "new_tab",
+		"ctrl+w":           "close_tab",
+		"shift+right":      "next_tab",
+		"shift+left":       "prev_tab",
 		"ctrl+shift+left":  "move_tab_left",
 		"ctrl+shift+right": "move_tab_right",
-		"ctrl+shift+r": "rename_tab",
+		"ctrl+shift+r":     "rename_tab",
 
 		// Scrolling
 		"shift+pageup":   "scroll_page_up",
@@ -40,15 +40,15 @@ func LoadDefaultPreset(r *Registry) error {
 func LoadTmuxPreset(r *Registry) error {
 	bindings := map[string]string{
 		// Tab management (tmux window style)
-		"ctrl+b c": "new_tab",      // Create window
-		"ctrl+b &": "close_tab",    // Kill window
-		"ctrl+b n": "next_tab",     // Next window
-		"ctrl+b p": "prev_tab",     // Previous window
-		"ctrl+b ,": "rename_tab",   // Rename window
+		"ctrl+b c": "new_tab",    // Create window
+		"ctrl+b &": "close_tab",  // Kill window
+		"ctrl+b n": "next_tab",   // Next window
+		"ctrl+b p": "prev_tab",   // Previous window
+		"ctrl+b ,": "rename_tab", // Rename window
 
 		// Scrolling
-		"ctrl+b [":      "scroll_mode", // Copy mode (for scrolling)
-		"shift+pageup":  "scroll_page_up",
+		"ctrl+b [":       "scroll_mode", // Copy mode (for scrolling)
+		"shift+pageup":   "scroll_page_up",
 		"shift+pagedown": "scroll_page_down",
 
 		// Session

@@ -138,20 +138,20 @@ Based on plan.md structure:
 
 ### Session Core
 
-- [ ] T090 [P] Create `internal/session/state.go` - Session and TabState structs
-- [ ] T091 [P] Create `internal/session/serializer.go` - JSON marshal/unmarshal
-- [ ] T092 Create `internal/session/session.go` - SessionManager
-- [ ] T093 Implement `SaveSession()` - serialize current tabs to JSON file
-- [ ] T094 Implement `LoadSession()` - deserialize and restore tabs
-- [ ] T095 Implement auto-save on application exit
-- [ ] T096 Implement auto-restore on application start
+- [X] T090 [P] Create `internal/session/state.go` - Session and TabState structs
+- [X] T091 [P] Create `internal/session/serializer.go` - JSON marshal/unmarshal
+- [X] T092 Create `internal/session/session.go` - SessionManager
+- [X] T093 Implement `SaveSession()` - serialize current tabs to JSON file
+- [X] T094 Implement `LoadSession()` - deserialize and restore tabs
+- [X] T095 Implement auto-save on application exit
+- [X] T096 Implement auto-restore on application start
 - [ ] T097 Write unit tests for session in `internal/session/session_test.go`
 
 ### Session Integration
 
-- [ ] T098 Wire session save into GUI quit handler
-- [ ] T099 Wire session restore into GUI initialization
-- [ ] T100 Handle session file location (XDG config dir)
+- [X] T098 Wire session save into GUI quit handler
+- [X] T099 Wire session restore into GUI initialization
+- [X] T100 Handle session file location (XDG config dir)
 - [ ] T101 Write integration test for session persistence in `tests/integration/session_test.go`
 
 ---
@@ -162,17 +162,17 @@ Based on plan.md structure:
 
 ### Config Schema
 
-- [ ] T110 [P] Update `internal/config/config.go` - add StatusBar, Session sections
-- [ ] T111 [P] Update `internal/config/defaults.go` - new default values
-- [ ] T112 Update `internal/config/validate.go` - validate new fields
-- [ ] T113 Update keybindings config for tab shortcuts
+- [X] T110 [P] Update `internal/config/config.go` - add StatusBar, Session sections
+- [X] T111 [P] Update `internal/config/defaults.go` - new default values
+- [X] T112 Update `internal/config/validate.go` - validate new fields
+- [X] T113 Update keybindings config for tab shortcuts
 - [ ] T114 Write tests for new config options in `internal/config/config_test.go`
 
 ### Keybindings Update
 
-- [ ] T115 Update `internal/keybindings/presets.go` - new default preset for tabs
-- [ ] T116 Remove obsolete mode-based bindings
-- [ ] T117 Add tab management bindings (new tab, close, navigate, reorder, rename)
+- [X] T115 Update `internal/keybindings/presets.go` - new default preset for tabs
+- [X] T116 Remove obsolete mode-based bindings
+- [X] T117 Add tab management bindings (new tab, close, navigate, reorder, rename)
 
 ---
 
@@ -180,12 +180,12 @@ Based on plan.md structure:
 
 **Purpose**: Final integration and cleanup
 
-- [ ] T120 Update `cmd/glide/main.go` - wire all components together
-- [ ] T121 Implement `--session` flag for named sessions
+- [X] T120 Update `cmd/glide/main.go` - wire all components together
+- [X] T121 Implement `--session` flag for named sessions
 - [ ] T122 Implement inline tab rename UI (simple input mode)
 - [ ] T123 Add graceful exit confirmation when closing last tab (if configured)
 - [ ] T124 Performance testing - ensure smooth scrolling with 100k lines
-- [ ] T125 Update README.md with new features and keybindings
+- [X] T125 Update README.md with new features and keybindings
 - [ ] T126 Final integration test - full user workflow
 
 ---

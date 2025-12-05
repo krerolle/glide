@@ -26,6 +26,10 @@ func Validate(cfg *Config) error {
 		errs = append(errs, err)
 	}
 
+	if err := validateStatusBar(&cfg.StatusBar); err != nil {
+		errs = append(errs, err)
+	}
+
 	if err := validateColors(&cfg.Colors); err != nil {
 		errs = append(errs, err)
 	}
@@ -60,22 +64,6 @@ func validateGeneral(g *GeneralConfig) error {
 		})
 	}
 
-	if g.ScrollOffMargin < 0 {
-		errs = append(errs, &ValidationError{
-			Field:   "general.scroll_off_margin",
-			Value:   g.ScrollOffMargin,
-			Message: "must be non-negative",
-		})
-	}
-
-	if g.ScrollHeight < 1 {
-		errs = append(errs, &ValidationError{
-			Field:   "general.scroll_height",
-			Value:   g.ScrollHeight,
-			Message: "must be at least 1",
-		})
-	}
-
 	if g.Shell != "" {
 		if _, err := exec.LookPath(g.Shell); err != nil {
 			errs = append(errs, &ValidationError{
@@ -107,6 +95,40 @@ func validateGeneral(g *GeneralConfig) error {
 	return nil
 }
 
+func validateStatusBar(sb *StatusBarConfig) error {
+	var errs []error
+
+	validPositions := map[string]bool{
+		"top":    true,
+		"bottom": true,
+	}
+	if !validPositions[sb.Position] {
+		errs = append(errs, &ValidationError{
+			Field:   "status_bar.position",
+			Value:   sb.Position,
+			Message: "must be one of: top, bottom",
+		})
+	}
+
+	validColorSchemes := map[string]bool{
+		"default":    true,
+		"gruvbox":    true,
+		"tokyonight": true,
+	}
+	if sb.ColorScheme != "" && !validColorSchemes[sb.ColorScheme] {
+		errs = append(errs, &ValidationError{
+			Field:   "status_bar.color_scheme",
+			Value:   sb.ColorScheme,
+			Message: "must be one of: default, gruvbox, tokyonight",
+		})
+	}
+
+	if len(errs) > 0 {
+		return errors.Join(errs...)
+	}
+	return nil
+}
+
 func validateColors(c *ColorsConfig) error {
 	var errs []error
 
@@ -123,11 +145,11 @@ func validateColors(c *ColorsConfig) error {
 	}
 
 	colorFields := map[string]string{
-		"colors.focused_border":   c.FocusedBorder,
-		"colors.unfocused_border": c.UnfocusedBorder,
-		"colors.selection":        c.Selection,
-		"colors.status_bar_bg":    c.StatusBarBg,
-		"colors.status_bar_fg":    c.StatusBarFg,
+		"colors.selection":            c.Selection,
+		"colors.status_bar_bg":        c.StatusBarBg,
+		"colors.status_bar_fg":        c.StatusBarFg,
+		"colors.status_bar_active_bg": c.StatusBarActiveBg,
+		"colors.status_bar_active_fg": c.StatusBarActiveFg,
 	}
 
 	for field, value := range colorFields {
@@ -154,15 +176,13 @@ func validateColors(c *ColorsConfig) error {
 func validatePresets(p *PresetsConfig) error {
 	validPresets := map[string]bool{
 		"default": true,
-		"tmux":    true,
-		"vim":     true,
 	}
 
 	if !validPresets[p.Active] {
 		return &ValidationError{
 			Field:   "presets.active",
 			Value:   p.Active,
-			Message: "must be one of: default, tmux, vim",
+			Message: "must be: default",
 		}
 	}
 

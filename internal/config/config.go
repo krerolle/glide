@@ -11,28 +11,48 @@ import (
 // GeneralConfig holds general application settings.
 type GeneralConfig struct {
 	ScrollbackLines int    `yaml:"scrollback_lines"`
-	ScrollOffMargin int    `yaml:"scroll_off_margin"`
-	ScrollHeight    int    `yaml:"scroll_height"`
-	ConfirmOnExit   bool   `yaml:"confirm_on_exit"`
 	Shell           string `yaml:"shell"`
 	SessionDir      string `yaml:"session_dir"`
 	ColorMode       string `yaml:"color_mode"`
 }
 
-// KeybindingsConfig holds keybinding mappings per mode.
+// StatusBarConfig holds status bar settings.
+type StatusBarConfig struct {
+	Position     string `yaml:"position"`
+	UseNerdFonts bool   `yaml:"use_nerd_fonts"`
+	ColorScheme  string `yaml:"color_scheme"`
+}
+
+// SessionConfig holds session persistence settings.
+type SessionConfig struct {
+	AutoSave    bool `yaml:"auto_save"`
+	AutoRestore bool `yaml:"auto_restore"`
+}
+
+// TabKeybindingsConfig holds tab-specific keybindings.
+type TabKeybindingsConfig struct {
+	NewTab    string `yaml:"new_tab"`
+	CloseTab  string `yaml:"close_tab"`
+	NextTab   string `yaml:"next_tab"`
+	PrevTab   string `yaml:"prev_tab"`
+	MoveLeft  string `yaml:"move_left"`
+	MoveRight string `yaml:"move_right"`
+	RenameTab string `yaml:"rename_tab"`
+}
+
+// KeybindingsConfig holds keybinding mappings.
 type KeybindingsConfig struct {
-	Normal map[string]string `yaml:"normal"`
-	Copy   map[string]string `yaml:"copy"`
-	Resize map[string]string `yaml:"resize"`
+	Tabs   TabKeybindingsConfig `yaml:"tabs"`
+	Global map[string]string    `yaml:"global"`
 }
 
 // ColorsConfig holds color scheme settings.
 type ColorsConfig struct {
-	FocusedBorder   string `yaml:"focused_border"`
-	UnfocusedBorder string `yaml:"unfocused_border"`
-	Selection       string `yaml:"selection"`
-	StatusBarBg     string `yaml:"status_bar_bg"`
-	StatusBarFg     string `yaml:"status_bar_fg"`
+	Selection         string `yaml:"selection"`
+	StatusBarBg       string `yaml:"status_bar_bg"`
+	StatusBarFg       string `yaml:"status_bar_fg"`
+	StatusBarActiveBg string `yaml:"status_bar_active_bg"`
+	StatusBarActiveFg string `yaml:"status_bar_active_fg"`
 }
 
 // PresetsConfig holds preset configuration.
@@ -43,6 +63,8 @@ type PresetsConfig struct {
 // Config holds all application configuration.
 type Config struct {
 	General     GeneralConfig     `yaml:"general"`
+	StatusBar   StatusBarConfig   `yaml:"status_bar"`
+	Session     SessionConfig     `yaml:"session"`
 	Keybindings KeybindingsConfig `yaml:"keybindings"`
 	Colors      ColorsConfig      `yaml:"colors"`
 	Presets     PresetsConfig     `yaml:"presets"`

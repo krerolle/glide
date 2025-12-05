@@ -17,12 +17,12 @@ type Terminal struct {
 	height     int
 
 	// ANSI state
-	cursorStyle   tcell.Style
-	savedCursor   Position
-	savedStyle    tcell.Style
-	scrollTop     int
-	scrollBottom  int
-	altBuffer     *ScreenBuffer
+	cursorStyle    tcell.Style
+	savedCursor    Position
+	savedStyle     tcell.Style
+	scrollTop      int
+	scrollBottom   int
+	altBuffer      *ScreenBuffer
 	usingAltBuffer bool
 
 	// Scroll position for viewing scrollback

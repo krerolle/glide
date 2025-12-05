@@ -10,6 +10,7 @@ import (
 	"github.com/glide-term/glide/internal/config"
 	"github.com/glide-term/glide/internal/keybindings"
 	"github.com/glide-term/glide/internal/pty"
+	"github.com/glide-term/glide/internal/session"
 	"github.com/glide-term/glide/internal/statusbar"
 	"github.com/glide-term/glide/internal/tabs"
 	"github.com/glide-term/glide/internal/terminal"
@@ -17,12 +18,13 @@ import (
 
 // Gui is the main GUI controller for the tab-based terminal.
 type Gui struct {
-	screen     tcell.Screen
-	config     *config.Config
-	tabManager *tabs.Manager
-	statusBar  *statusbar.StatusBar
-	registry   *keybindings.Registry
-	clipboard  clipboard.Clipboard
+	screen         tcell.Screen
+	config         *config.Config
+	tabManager     *tabs.Manager
+	sessionManager *session.Manager
+	statusBar      *statusbar.StatusBar
+	registry       *keybindings.Registry
+	clipboard      clipboard.Clipboard
 
 	mu         sync.RWMutex
 	running    bool
@@ -74,6 +76,9 @@ func New(opts Options) (*Gui, error) {
 		sessionName = "main"
 	}
 
+	sessionManager := session.NewManager(tabManager, cfg.General.SessionDir)
+	sessionManager.SetSessionName(sessionName)
+
 	sbConfig := statusbar.Config{
 		Position:     statusbar.PositionBottom,
 		SessionName:  sessionName,
@@ -83,16 +88,17 @@ func New(opts Options) (*Gui, error) {
 	sb := statusbar.New(screen, tabManager, sbConfig)
 
 	g := &Gui{
-		screen:     screen,
-		config:     cfg,
-		tabManager: tabManager,
-		statusBar:  sb,
-		registry:   registry,
-		clipboard:  clipboard.New(),
-		terminals:  make(map[string]*terminal.Terminal),
-		renderer:   terminal.NewRenderer(screen),
-		running:    false,
-		needRedraw: true,
+		screen:         screen,
+		config:         cfg,
+		tabManager:     tabManager,
+		sessionManager: sessionManager,
+		statusBar:      sb,
+		registry:       registry,
+		clipboard:      clipboard.New(),
+		terminals:      make(map[string]*terminal.Terminal),
+		renderer:       terminal.NewRenderer(screen),
+		running:        false,
+		needRedraw:     true,
 	}
 
 	// Notify GUI when tabs change
@@ -168,8 +174,61 @@ func (g *Gui) Size() (width, height int) {
 
 // Close cleans up GUI resources.
 func (g *Gui) Close() {
+	g.SaveSession()
 	g.tabManager.CloseAll()
 	g.screen.Fini()
+}
+
+// SaveSession persists the current session state to disk.
+func (g *Gui) SaveSession() error {
+	return g.sessionManager.SaveSession()
+}
+
+// RestoreSession loads a previously saved session.
+func (g *Gui) RestoreSession() error {
+	return g.sessionManager.RestoreSession(g.sessionManager.SessionName(), func(cwd string) error {
+		tab := g.tabManager.CreateTab()
+		tab.UpdateCWD(cwd)
+
+		width, height := g.screen.Size()
+		_, termY0, _, termY1 := g.terminalBoundsFor(width, height)
+		termHeight := termY1 - termY0
+		if termHeight <= 0 {
+			termHeight = height - 1
+		}
+
+		term := terminal.NewTerminal(width, termHeight, g.config.General.ScrollbackLines)
+		g.terminals[tab.ID] = term
+
+		shell := g.config.General.Shell
+		p, err := pty.New(shell, cwd)
+		if err != nil {
+			delete(g.terminals, tab.ID)
+			return err
+		}
+
+		p.Resize(uint16(termHeight), uint16(width))
+		tab.SetPTY(p)
+
+		go func(p *pty.PTY, term *terminal.Terminal, tab *tabs.Tab) {
+			buf := make([]byte, 32*1024)
+			for {
+				n, err := p.Read(buf)
+				if err != nil {
+					if tab.OnExit() != nil {
+						tab.OnExit()(nil)
+					}
+					return
+				}
+				if n > 0 {
+					term.Write(buf[:n])
+					g.Refresh()
+				}
+			}
+		}(p, term, tab)
+
+		return nil
+	})
 }
 
 // TabManager returns the tab manager.

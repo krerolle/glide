@@ -142,7 +142,7 @@ func (m *Manager) MoveTab(from, to int)
 
 Reserved shortcuts (configurable):
 - `Ctrl+T` - New tab
-- `Ctrl+W` - Close tab  
+- `Ctrl+W` - Close tab
 - `Shift+Left/Right` - Navigate tabs
 - `Shift+PageUp/Down` - Scroll
 - Tab reorder/rename shortcuts (TBD)
