@@ -4,30 +4,30 @@
 general:
   # Number of lines to keep in scrollback buffer
   scrollback_lines: 10000
-  
+
   # Shell to use (defaults to $SHELL)
   shell: /usr/bin/zsh
-  
+
   # Directory to store session files
   session_dir: ~/.local/share/glide/sessions
-  
+
   # Color mode: auto, true, 256, 16, none
   color_mode: auto
 
 status_bar:
   # Position: top or bottom
   position: bottom
-  
+
   # Use Nerd Font icons (requires a Nerd Font)
   use_nerd_fonts: true
-  
+
   # Color scheme: default, gruvbox, tokyonight
   color_scheme: default
 
 session:
   # Auto-save session on exit
   auto_save: true
-  
+
   # Auto-restore last session on start
   auto_restore: false
 
@@ -35,57 +35,57 @@ keybindings:
   tabs:
     # Create new tab
     new_tab: ctrl+t
-    
+
     # Close current tab
     close_tab: ctrl+w
-    
+
     # Navigate to next tab
     next_tab: shift+right
-    
+
     # Navigate to previous tab
     prev_tab: shift+left
-    
+
     # Move current tab left
     move_left: ctrl+shift+left
-    
+
     # Move current tab right
     move_right: ctrl+shift+right
-    
+
     # Rename current tab
     rename_tab: ctrl+r
-  
+
   global:
     # Scroll page up
     shift+pageup: scroll_page_up
-    
+
     # Scroll page down
     shift+pagedown: scroll_page_down
-    
+
     # Scroll to top of scrollback
     shift+home: scroll_top
-    
+
     # Scroll to bottom
     shift+end: scroll_bottom
-    
+
     # Show help
     ctrl+shift+?: show_help
-    
+
     # Save session manually
     ctrl+shift+s: save_session
 
 colors:
   # Selection highlight color
   selection: blue
-  
+
   # Status bar background (hex or name)
   status_bar_bg: "#282828"
-  
+
   # Status bar foreground (hex or name)
   status_bar_fg: "#ebdbb2"
-  
+
   # Active tab background
   status_bar_active_bg: "#458588"
-  
+
   # Active tab foreground
   status_bar_active_fg: "#ffffff"
 

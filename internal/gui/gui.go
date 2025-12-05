@@ -67,7 +67,10 @@ func New(opts Options) (*Gui, error) {
 	}
 
 	registry := keybindings.NewRegistry()
-	keybindings.LoadDefaultPreset(registry)
+	if err := loadKeybindingsFromConfig(registry, cfg); err != nil {
+		// Fall back to default preset if config keybindings fail
+		keybindings.LoadDefaultPreset(registry)
+	}
 
 	tabManager := tabs.NewManager()
 
@@ -79,11 +82,25 @@ func New(opts Options) (*Gui, error) {
 	sessionManager := session.NewManager(tabManager, cfg.General.SessionDir)
 	sessionManager.SetSessionName(sessionName)
 
+	// Configure status bar from config
+	sbPosition := statusbar.PositionBottom
+	if cfg.StatusBar.Position == "top" {
+		sbPosition = statusbar.PositionTop
+	}
+
+	sbColors := statusbar.DefaultColors()
+	switch cfg.StatusBar.ColorScheme {
+	case "gruvbox":
+		sbColors = statusbar.GruvboxColors()
+	case "tokyonight":
+		sbColors = statusbar.TokyoNightColors()
+	}
+
 	sbConfig := statusbar.Config{
-		Position:     statusbar.PositionBottom,
+		Position:     sbPosition,
 		SessionName:  sessionName,
-		UseNerdFonts: true,
-		Colors:       statusbar.DefaultColors(),
+		UseNerdFonts: cfg.StatusBar.UseNerdFonts,
+		Colors:       sbColors,
 	}
 	sb := statusbar.New(screen, tabManager, sbConfig)
 
@@ -686,6 +703,41 @@ func (g *Gui) keyEventToBytes(ev *tcell.EventKey) []byte {
 		// Handle Ctrl+letter
 		if ev.Key() >= tcell.KeyCtrlA && ev.Key() <= tcell.KeyCtrlZ {
 			return []byte{byte(ev.Key() - tcell.KeyCtrlA + 1)}
+		}
+	}
+
+	return nil
+}
+
+// loadKeybindingsFromConfig loads keybindings from configuration.
+func loadKeybindingsFromConfig(registry *keybindings.Registry, cfg *config.Config) error {
+	// Tab keybindings from config
+	tabBindings := map[string]string{
+		cfg.Keybindings.Tabs.NewTab:    "new_tab",
+		cfg.Keybindings.Tabs.CloseTab:  "close_tab",
+		cfg.Keybindings.Tabs.NextTab:   "next_tab",
+		cfg.Keybindings.Tabs.PrevTab:   "prev_tab",
+		cfg.Keybindings.Tabs.MoveLeft:  "move_tab_left",
+		cfg.Keybindings.Tabs.MoveRight: "move_tab_right",
+		cfg.Keybindings.Tabs.RenameTab: "rename_tab",
+	}
+
+	for keyStr, action := range tabBindings {
+		if keyStr == "" {
+			continue
+		}
+		if err := registry.RegisterFromString(keyStr, keybindings.ModeGlobal, action, ""); err != nil {
+			return err
+		}
+	}
+
+	// Global keybindings from config
+	for keyStr, action := range cfg.Keybindings.Global {
+		if keyStr == "" {
+			continue
+		}
+		if err := registry.RegisterFromString(keyStr, keybindings.ModeGlobal, action, ""); err != nil {
+			return err
 		}
 	}
 
