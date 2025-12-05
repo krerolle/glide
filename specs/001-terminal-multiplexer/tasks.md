@@ -23,11 +23,11 @@ Based on plan.md structure:
 
 **Purpose**: Project initialization and Go module setup
 
-- [ ] T001 Initialize Go module with `go mod init github.com/glide-term/glide`
-- [ ] T002 [P] Create directory structure per plan.md (cmd/, internal/, tests/, docs/)
-- [ ] T003 [P] Add .gitignore for Go projects (binaries, vendor/, .idea/, etc.)
-- [ ] T004 [P] Create Makefile with build, test, lint, and run targets
-- [ ] T005 Add go.mod dependencies: gocui, tcell/v2, creack/pty, yaml.v3, testify
+- [X] T001 Initialize Go module with `go mod init github.com/glide-term/glide`
+- [X] T002 [P] Create directory structure per plan.md (cmd/, internal/, tests/, docs/)
+- [X] T003 [P] Add .gitignore for Go projects (binaries, vendor/, .idea/, etc.)
+- [X] T004 [P] Create Makefile with build, test, lint, and run targets
+- [X] T005 Add go.mod dependencies: gocui, tcell/v2, creack/pty, yaml.v3, cobra, testify
 
 ---
 
@@ -52,7 +52,7 @@ Based on plan.md structure:
 - [ ] T018 [P] Implement key parser (string to Key) in internal/keybindings/registry.go
 - [ ] T019 [P] Implement default keybinding preset in internal/keybindings/presets.go
 - [ ] T020 Write unit tests for keybindings in internal/keybindings/registry_test.go
-- [ ] T021 Create main entry point with CLI flags in cmd/glide/main.go
+- [ ] T021 Create main entry point with Cobra CLI commands in cmd/glide/main.go
 
 **Checkpoint**: Foundation ready - user story implementation can now begin
 

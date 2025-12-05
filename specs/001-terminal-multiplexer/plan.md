@@ -10,7 +10,7 @@ Build a modern terminal multiplexer in Go using the Lazygit TUI framework patter
 ## Technical Context
 
 **Language/Version**: Go 1.21+ with modules enabled
-**Primary Dependencies**: jesseduffield/gocui (forked), gdamore/tcell/v2, creack/pty, gopkg.in/yaml.v3
+**Primary Dependencies**: jesseduffield/gocui (forked), gdamore/tcell/v2, creack/pty, gopkg.in/yaml.v3, cobra
 **Storage**: File-based (YAML for config, JSON for sessions)
 **Testing**: Go standard testing package with testify/assert, testify/mock
 **Target Platform**: Linux, macOS, Windows (via WSL) - any terminal with PTY support
@@ -51,7 +51,7 @@ specs/001-terminal-multiplexer/
 
 ```text
 cmd/glide/
-└── main.go              # Entry point, CLI flags, initialization
+└── main.go              # Entry point, Cobra CLI commands, initialization
 
 internal/
 ├── gui/

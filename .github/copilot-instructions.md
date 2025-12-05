@@ -1,0 +1,59 @@
+# Glide - AI Agent Instructions
+
+## Project Overview
+
+Glide is a modern terminal multiplexer written in Go, inspired by Lazygit UI patterns.
+
+## Development Workflow
+
+### Commit Policy
+
+**IMPORTANT**: After completing each task or logical group of tasks, commit the changes to the repository with a conventional commit message.
+
+- Use format: `type(scope): description`
+- Types: `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `chore`
+- Example: `feat(config): implement YAML configuration loading`
+
+### Task Completion
+
+When completing tasks from `specs/001-terminal-multiplexer/tasks.md`:
+1. Implement the task
+2. Run tests if applicable (`make test`)
+3. Commit with descriptive message
+4. Mark task as `[X]` in tasks.md
+
+## Technical Stack
+
+- **Language**: Go 1.21+
+- **CLI Framework**: github.com/spf13/cobra
+- **TUI Framework**: github.com/jesseduffield/gocui + github.com/gdamore/tcell/v2
+- **PTY**: github.com/creack/pty
+- **Config**: gopkg.in/yaml.v3
+- **Testing**: github.com/stretchr/testify
+
+## Code Conventions
+
+- Follow Go idioms and best practices
+- Use interfaces for testability
+- Explicit error handling (no panics for recoverable errors)
+- Dependencies injected, not imported globally
+- Package names: short, lowercase, descriptive
+
+## Project Structure
+
+```
+cmd/glide/           # Entry point with Cobra CLI
+internal/            # Private packages
+  gui/               # Main GUI orchestration
+  views/             # Individual views (pane, statusbar, help)
+  contexts/          # Mode management (normal, copy, resize)
+  layout/            # Binary tree layout
+  keybindings/       # Key registry and actions
+  config/            # Configuration loading
+  pty/               # PTY wrapper
+  clipboard/         # System clipboard
+  scrollback/        # Ring buffer
+  session/           # Session persistence
+tests/               # Integration tests and benchmarks
+docs/                # User documentation
+```
