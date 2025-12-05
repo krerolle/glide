@@ -12,7 +12,7 @@ Build a modern terminal multiplexer in Go using the Lazygit TUI framework patter
 **Language/Version**: Go 1.21+ with modules enabled
 **Primary Dependencies**: jesseduffield/gocui (forked), gdamore/tcell/v2, creack/pty, gopkg.in/yaml.v3, cobra
 **Storage**: File-based (YAML for config, JSON for sessions)
-**Testing**: Go standard testing package with testify/assert, testify/mock
+**Testing**: Go standard testing package with testify/assert, testify/mock. All test files require `//go:build tests` tag.
 **Target Platform**: Linux, macOS, Windows (via WSL) - any terminal with PTY support
 **Project Type**: Single CLI application
 **Performance Goals**: 60fps rendering, <200ms startup, 100k+ lines scrollback without stutter

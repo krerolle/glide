@@ -38,6 +38,9 @@ When completing tasks from `specs/001-terminal-multiplexer/tasks.md`:
 - Explicit error handling (no panics for recoverable errors)
 - Dependencies injected, not imported globally
 - Package names: short, lowercase, descriptive
+- **Test files**: All `*_test.go` files must include `//go:build tests` as the first line
+  - Run tests with: `go test -tags=tests ./...` or `make test`
+  - This isolates test code from production builds
 
 ## Project Structure
 

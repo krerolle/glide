@@ -26,13 +26,13 @@ build:
 run: build
 	./$(BINARY_NAME)
 
-# Run all tests
+# Run all tests (requires -tags=tests build tag)
 test:
-	$(GOTEST) -v ./...
+	$(GOTEST) -tags=tests -v ./...
 
-# Run tests with coverage
+# Run tests with coverage (requires -tags=tests build tag)
 test-cover:
-	$(GOTEST) -v -coverprofile=coverage.out ./...
+	$(GOTEST) -tags=tests -v -coverprofile=coverage.out ./...
 	$(GOCMD) tool cover -html=coverage.out -o coverage.html
 
 # Run benchmarks

@@ -1,3 +1,5 @@
+//go:build tests
+
 package config
 
 import (
