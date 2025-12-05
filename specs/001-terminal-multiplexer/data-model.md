@@ -2,65 +2,85 @@
 
 **Feature**: 001-terminal-multiplexer
 **Date**: 2025-12-05
+**Updated**: 2025-12-05
 
 ## Core Entities
 
-### Pane
+### Tab
 
-A terminal session within a rectangular region of the screen.
+A terminal session displayed in the tab bar.
 
 | Field | Type | Description |
 |-------|------|-------------|
 | ID | string | Unique identifier (UUID) |
-| PTY | *os.File | Pseudo-terminal file descriptor |
-| Shell | *exec.Cmd | Shell process |
-| Buffer | *ScrollbackBuffer | Terminal output history |
-| Viewport | Viewport | Current visible region |
+| Name | string | Display name (custom or auto-generated) |
+| CustomName | bool | Whether name was set by user |
 | CWD | string | Current working directory |
-| Title | string | Pane title (from shell or user) |
-| IsFocused | bool | Whether this pane has input focus |
-| Mode | PaneMode | Current mode (Normal, Copy, etc.) |
-| Selection | *Selection | Active text selection (if any) |
+| Process | string | Current foreground process name |
+| Terminal | *Terminal | Terminal emulator instance |
+| PTY | *PTY | Pseudo-terminal connection |
 
 **States**: Active (shell running) → Exited (shell terminated) → Closed (removed)
 
-**Relationships**:
-- Belongs to one Layout (via LayoutNode)
-- Has one ScrollbackBuffer
-- Has one PTY connection
+**Auto-generated Name Format**:
+- Default: ` ~/path/to/dir` (icon + shortened CWD)
+- With process: ` nvim ~/path` (icon + process + shortened CWD)
+- Custom: User-defined string
 
 ---
 
-### Layout
+### TabManager
 
-Hierarchical arrangement of panes using a binary tree structure.
+Manages the ordered list of tabs.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| Root | *LayoutNode | Root node of the layout tree |
-| FocusedPane | *Pane | Currently focused pane |
-| Bounds | Rectangle | Total available space |
+| Tabs | []*Tab | Ordered list of tabs |
+| ActiveIndex | int | Index of currently active tab |
+| OnChange | func() | Callback when tabs change |
+
+**Operations**:
+- `CreateTab() *Tab` - Create new tab at end
+- `CloseTab(idx int)` - Close tab at index
+- `NextTab()` - Activate next tab (wrap)
+- `PrevTab()` - Activate previous tab (wrap)
+- `MoveLeft()` - Move active tab left
+- `MoveRight()` - Move active tab right
+- `RenameTab(idx int, name string)` - Set custom name
 
 ---
 
-### LayoutNode
+### Terminal
 
-A node in the layout binary tree.
+VT100/ANSI terminal emulator for a single tab.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| Type | NodeType | Leaf, HSplit, or VSplit |
-| Ratio | float64 | Split position (0.0-1.0) |
-| Parent | *LayoutNode | Parent node (nil for root) |
-| Left | *LayoutNode | Left/Top child (for splits) |
-| Right | *LayoutNode | Right/Bottom child (for splits) |
-| Pane | *Pane | Associated pane (for Leaf only) |
-| Bounds | Rectangle | Calculated screen bounds |
+| Screen | *ScreenBuffer | Current visible screen |
+| Scrollback | *ScrollbackBuffer | History above screen |
+| Cursor | Position | Cursor position |
+| Selection | *Selection | Active text selection |
+| Width | int | Terminal width in columns |
+| Height | int | Terminal height in rows |
 
-**NodeType Enum**:
-- `Leaf` - Contains a single pane
-- `HSplit` - Horizontal split (left/right children)
-- `VSplit` - Vertical split (top/bottom children)
+**Responsibilities**:
+- Parse ANSI escape sequences
+- Maintain screen buffer and scrollback
+- Handle text selection
+- Render to tcell screen
+
+---
+
+### ScreenBuffer
+
+The visible terminal screen content.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| Cells | [][]Cell | 2D grid of cells |
+| Width | int | Number of columns |
+| Height | int | Number of rows |
+| DirtyLines | []bool | Lines that need redraw |
 
 ---
 
@@ -71,7 +91,7 @@ Ring buffer storing terminal output history.
 | Field | Type | Description |
 |-------|------|-------------|
 | Lines | []Line | Pre-allocated line storage |
-| Capacity | int | Maximum lines (configurable) |
+| Capacity | int | Maximum lines (configurable, default 10000) |
 | Head | int | Index of oldest line |
 | Tail | int | Index of newest line |
 | Count | int | Current number of lines |
@@ -84,22 +104,19 @@ A single line of terminal output.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| Content | string | Text content |
-| Attributes | []CellAttr | Per-cell styling |
-| Timestamp | time.Time | When line was added |
+| Cells | []Cell | Character cells with attributes |
+| Wrapped | bool | Whether line was soft-wrapped |
 
 ---
 
-### Viewport
+### Cell
 
-The visible portion of a scrollback buffer.
+A single character cell with styling.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| TopLine | int | First visible line index |
-| Height | int | Number of visible lines |
-| ScrollOffset | int | Lines scrolled from bottom |
-| AtBottom | bool | Whether viewing latest output |
+| Rune | rune | Unicode character |
+| Style | tcell.Style | Foreground, background, attributes |
 
 ---
 
@@ -109,141 +126,179 @@ Text selection state for copy operations.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| Start | Position | Selection start (line, column) |
-| End | Position | Selection end (line, column) |
-| Mode | SelectionMode | Line or Rectangle |
+| Start | Position | Selection start (inclusive) |
+| End | Position | Selection end (inclusive) |
 | Active | bool | Whether selection is in progress |
+| Type | SelectionType | Character, Word, or Line |
 
-**SelectionMode Enum**:
-- `LineMode` - Selection follows text flow
-- `RectMode` - Rectangular block selection
+**SelectionType Enum**:
+- `Character` - Single click drag
+- `Word` - Double click
+- `Line` - Triple click
+
+---
+
+### Position
+
+A position in terminal coordinates.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| Row | int | Row index (0-based, can be negative for scrollback) |
+| Col | int | Column index (0-based) |
+
+---
+
+### StatusBar
+
+The status bar UI element.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| Position | BarPosition | Top or Bottom |
+| SessionName | string | Current session name |
+| SessionIcon | string | Nerd Font icon for session |
+| TabManager | *TabManager | Reference to tab manager |
+| Colors | StatusBarColors | Color scheme |
+
+**BarPosition Enum**:
+- `Top` - Status bar at top of screen
+- `Bottom` - Status bar at bottom of screen (default)
+
+---
+
+### StatusBarColors
+
+Color configuration for status bar.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| Background | tcell.Color | Bar background |
+| TabActive | tcell.Color | Active tab background |
+| TabInactive | tcell.Color | Inactive tab background |
+| TextActive | tcell.Color | Active tab text |
+| TextInactive | tcell.Color | Inactive tab text |
+| SessionBg | tcell.Color | Session section background |
+| SessionFg | tcell.Color | Session section text |
 
 ---
 
 ### Session
 
-Named collection of panes with layout for save/restore.
+Persistent session state for save/restore.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| Name | string | Session identifier |
-| CreatedAt | time.Time | Creation timestamp |
-| UpdatedAt | time.Time | Last modification |
-| LayoutData | LayoutSnapshot | Serializable layout state |
-| AutoSave | bool | Whether to auto-save on exit |
+| Name | string | Session name |
+| Tabs | []TabState | Saved tab states |
+| ActiveTabIndex | int | Which tab was active |
+| SavedAt | time.Time | When session was saved |
 
 ---
 
-### LayoutSnapshot
+### TabState
 
-Serializable representation of layout for session persistence.
+Serializable state of a single tab.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| Type | string | "leaf", "hsplit", or "vsplit" |
-| Ratio | float64 | Split ratio (for splits) |
-| CWD | string | Working directory (for leaf) |
-| Left | *LayoutSnapshot | Left/top child |
-| Right | *LayoutSnapshot | Right/bottom child |
+| Name | string | Tab display name |
+| CustomName | bool | Whether name was user-set |
+| CWD | string | Working directory to restore |
 
 ---
 
-### Keybinding
+### Config
 
-Mapping from key combination to action.
-
-| Field | Type | Description |
-|-------|------|-------------|
-| Key | Key | Key combination |
-| Mode | BindingMode | Context where binding is active |
-| Action | string | Action identifier |
-| Description | string | Human-readable description |
-
-**BindingMode Enum**:
-- `Normal` - Default input mode
-- `Copy` - Selection/copy mode
-- `Resize` - Pane resize mode
-- `Global` - Active in all modes
-
----
-
-### Configuration
-
-User preferences and settings.
+User configuration loaded from YAML.
 
 | Field | Type | Description |
 |-------|------|-------------|
 | General | GeneralConfig | General settings |
-| Keybindings | KeybindingsConfig | Keybinding mappings |
+| StatusBar | StatusBarConfig | Status bar settings |
+| Keybindings | KeybindingsConfig | Keyboard shortcuts |
 | Colors | ColorsConfig | Color scheme |
-| ActivePreset | string | Active keybinding preset |
 
 ---
 
 ### GeneralConfig
 
-| Field | Type | Default | Description |
-|-------|------|---------|-------------|
-| ScrollbackLines | int | 100000 | Max scrollback per pane |
-| ScrollOffMargin | int | 2 | Context lines when scrolling |
-| ScrollHeight | int | 3 | Lines per scroll wheel tick |
-| ConfirmOnExit | bool | true | Confirm before closing last pane |
-| Shell | string | $SHELL | Shell to spawn |
-| SessionDir | string | ~/.local/share/glide | Session storage path |
+| Field | Type | Description |
+|-------|------|-------------|
+| Shell | string | Default shell (default: $SHELL) |
+| ScrollbackLines | int | Scrollback buffer size (default: 10000) |
+| SessionDir | string | Directory for session files |
+| SessionName | string | Default session name |
+| ConfirmOnExit | bool | Ask before closing last tab |
 
 ---
 
-## Entity Relationships
+### StatusBarConfig
+
+| Field | Type | Description |
+|-------|------|-------------|
+| Position | string | "top" or "bottom" |
+| SessionSection | string | "left" or "right" |
+| ShowIcons | bool | Use Nerd Font icons |
+| IconFallback | bool | Use Unicode fallback if no Nerd Fonts |
+
+---
+
+### KeybindingsConfig
+
+| Field | Type | Description |
+|-------|------|-------------|
+| NewTab | string | Shortcut for new tab (default: "ctrl+t") |
+| CloseTab | string | Shortcut for close tab (default: "ctrl+w") |
+| NextTab | string | Shortcut for next tab (default: "shift+right") |
+| PrevTab | string | Shortcut for previous tab (default: "shift+left") |
+| MoveTabLeft | string | Shortcut to move tab left |
+| MoveTabRight | string | Shortcut to move tab right |
+| RenameTab | string | Shortcut to rename tab |
+| ScrollUp | string | Shortcut for scroll up (default: "shift+pageup") |
+| ScrollDown | string | Shortcut for scroll down (default: "shift+pagedown") |
+
+---
+
+## Nerd Font Icons
+
+| Context | Icon | Fallback |
+|---------|------|----------|
+| Session | `` (nf-oct-terminal) | `>` |
+| Shell (zsh) | `` (nf-dev-terminal) | `$` |
+| Shell (bash) | `` (nf-dev-terminal) | `$` |
+| Vim/Neovim | `` (nf-custom-vim) | `V` |
+| Git | `` (nf-dev-git) | `G` |
+| Python | `` (nf-dev-python) | `P` |
+| Node | `` (nf-dev-nodejs_small) | `N` |
+| Docker | `` (nf-dev-docker) | `D` |
+| SSH | `` (nf-md-server) | `S` |
+| Default | `` (nf-cod-circle_filled) | `○` |
+
+---
+
+## State Diagram
 
 ```
-Session 1──* LayoutSnapshot
-                    │
-                    ▼
-Layout 1────1 LayoutNode (root)
-                    │
-                    ├──* LayoutNode (children)
-                    │
-                    └──1 Pane (for Leaf nodes)
-                            │
-                            ├──1 ScrollbackBuffer
-                            │       └──* Line
-                            │
-                            ├──1 Viewport
-                            │
-                            └──0..1 Selection
+Tab Lifecycle:
+┌─────────┐     CreateTab()     ┌─────────┐
+│  None   │ ──────────────────► │ Active  │
+└─────────┘                     └────┬────┘
+                                     │
+                          Shell exits│ or CloseTab()
+                                     ▼
+                                ┌─────────┐
+                                │ Closed  │
+                                └─────────┘
 
-Configuration 1──1 GeneralConfig
-             1──1 KeybindingsConfig ──* Keybinding
-             1──1 ColorsConfig
+Selection Lifecycle:
+┌─────────┐   MouseDown    ┌───────────┐   MouseUp    ┌──────────┐
+│  None   │ ─────────────► │ Selecting │ ───────────► │ Selected │
+└─────────┘                └───────────┘              └────┬─────┘
+     ▲                          │                         │
+     │                     MouseDrag                      │
+     │                     (extends)                      │
+     │                                                    │
+     └────────────────────────────────────────────────────┘
+                        Click elsewhere
 ```
-
-## State Transitions
-
-### Pane Lifecycle
-
-```
-[Created] ──spawn shell──▶ [Active] ──shell exits──▶ [Exited]
-                               │                         │
-                               │                         ▼
-                               └──close command──▶ [Closed] ◀──respawn/close──┘
-```
-
-### Mode Transitions
-
-```
-[Normal] ◀──────────────────────────────────────────────┐
-    │                                                   │
-    ├──enter copy mode──▶ [Copy] ──copy/escape──────────┤
-    │                                                   │
-    └──enter resize mode──▶ [Resize] ──confirm/escape───┘
-```
-
-## Validation Rules
-
-1. **Pane.ID**: Must be unique across all panes
-2. **LayoutNode.Ratio**: Must be in range (0.0, 1.0) exclusive
-3. **ScrollbackBuffer.Capacity**: Must be > 0, default 100000
-4. **Viewport.TopLine**: Must be >= 0 and < Buffer.Count
-5. **Selection.Start/End**: Must be valid positions within buffer
-6. **Keybinding.Key**: Must not conflict within same Mode
-7. **Configuration.ScrollOffMargin**: Must be >= 0

@@ -2,197 +2,241 @@
 
 **Feature Branch**: `001-terminal-multiplexer`
 **Created**: 2025-12-05
+**Updated**: 2025-12-05
 **Status**: Draft
-**Input**: User description: "Implement a modern terminal multiplexer inspired by Lazygit UI patterns, with easy scrollback, clean copy/paste, and extensive customization"
+**Input**: User description: "A minimalist tabbed terminal multiplexer with a stylish status bar, transparent terminal experience, and session persistence"
+
+## Overview
+
+Glide is a **minimalist tabbed terminal multiplexer** designed to feel like a native terminal with added tab management capabilities. The UI consists of only a status bar containing tabs and session information—everything else is the active terminal, full screen.
+
+### Design Principles
+
+1. **Minimalism**: The only UI element is the status bar. No borders, no decorations.
+2. **Transparency**: The terminal should behave exactly like a normal terminal—copy, paste, scroll work naturally without explicit modes.
+3. **Style**: Uses Nerd Fonts for icons, with a modern color scheme inspired by WezTerm.
+
+---
 
 ## User Scenarios & Testing *(mandatory)*
 
-### User Story 1 - Basic Terminal Pane Management (Priority: P1)
+### User Story 1 - Tab Management (Priority: P1) 🎯 MVP
 
-As a developer, I want to split my terminal into multiple panes so that I can run different commands simultaneously while viewing all outputs at once.
+As a developer, I want to manage multiple terminal sessions in tabs so that I can organize my work and quickly switch between different contexts.
 
-**Why this priority**: This is the core functionality of any terminal multiplexer. Without pane management, the application has no value. This must work before any other feature.
+**Why this priority**: Tabs are the core functionality of this application. Without tab management, it's just a regular terminal.
 
-**Independent Test**: Can be fully tested by launching the application, creating splits, running commands in each pane, and verifying all outputs are visible. Delivers the fundamental value of running multiple terminal sessions in one window.
+**Independent Test**: Launch app, create multiple tabs, navigate between them, close tabs, verify each has its own independent shell session.
 
 **Acceptance Scenarios**:
 
-1. **Given** the application is launched, **When** user presses the split horizontal shortcut, **Then** the current pane splits into two equal horizontal sections, each with an active shell
-2. **Given** the application is launched, **When** user presses the split vertical shortcut, **Then** the current pane splits into two equal vertical sections, each with an active shell
-3. **Given** multiple panes exist, **When** user presses navigation shortcuts, **Then** focus moves between panes in the expected direction
-4. **Given** a pane is focused, **When** user types commands, **Then** input goes to the shell in the focused pane only
-5. **Given** multiple panes exist, **When** user closes a pane, **Then** remaining panes redistribute the available space
+1. **Given** the application is launched, **When** user presses `Ctrl+T`, **Then** a new tab is created with a fresh shell in the current directory
+2. **Given** multiple tabs exist, **When** user presses `Shift+Right`, **Then** focus moves to the next tab (wraps to first if at end)
+3. **Given** multiple tabs exist, **When** user presses `Shift+Left`, **Then** focus moves to the previous tab (wraps to last if at beginning)
+4. **Given** a tab is focused, **When** user presses `Ctrl+W`, **Then** the tab is closed and focus moves to adjacent tab
+5. **Given** only one tab exists, **When** user presses `Ctrl+W`, **Then** the application exits (with confirmation if configured)
+6. **Given** multiple tabs exist, **When** user presses tab reorder shortcut, **Then** the current tab moves left or right in the tab bar
 
 ---
 
-### User Story 2 - Scrollback and History Navigation (Priority: P2)
+### User Story 2 - Status Bar Display (Priority: P1) 🎯 MVP
 
-As a developer, I want to scroll through terminal output history using both mouse and keyboard so that I can review previous command outputs without losing my current work context.
+As a developer, I want a stylish status bar showing my tabs and session info so that I can see my workspace at a glance.
 
-**Why this priority**: Easy scrollback is a key differentiator from existing tools (tmux/screen). Users frequently need to review output, and current solutions make this cumbersome.
+**Why this priority**: The status bar is the only UI element—it must look good and convey essential information.
 
-**Independent Test**: Can be tested by running commands that produce long output, then scrolling up/down using mouse wheel and keyboard shortcuts. Delivers improved terminal output review experience.
+**Independent Test**: Launch app, verify status bar displays correctly with tabs, icons, and session name. Test position configuration (top/bottom).
 
 **Acceptance Scenarios**:
 
-1. **Given** a pane has scrollback content, **When** user scrolls mouse wheel up, **Then** the view scrolls up revealing previous output smoothly
-2. **Given** a pane has scrollback content, **When** user presses Page Up/Page Down, **Then** the view scrolls by approximately one screen of content
-3. **Given** user has scrolled up, **When** new output arrives, **Then** an indicator shows new content is available below
-4. **Given** user has scrolled up, **When** user presses the "jump to bottom" shortcut, **Then** view immediately returns to latest output
-5. **Given** scrolling is active, **When** user reaches the edge of visible content, **Then** a scroll-off margin keeps context visible (configurable lines above/below)
+1. **Given** the application is launched, **When** user views the interface, **Then** a status bar is visible at the configured position (top or bottom)
+2. **Given** tabs exist, **When** user views the status bar, **Then** each tab shows: Nerd Font icon + current directory (and process name if different from shell)
+3. **Given** tabs exist, **When** a tab is active, **Then** it is visually distinct (lighter/highlighted color)
+4. **Given** a session name is configured, **When** user views the status bar, **Then** the session section shows an icon and the session name
+5. **Given** configuration changes status bar position, **When** app loads, **Then** status bar appears at configured position (top or bottom)
 
 ---
 
-### User Story 3 - Copy and Paste Operations (Priority: P3)
+### User Story 3 - Transparent Terminal Experience (Priority: P1) 🎯 MVP
 
-As a developer, I want to select and copy terminal content easily and paste from my system clipboard so that I can share command outputs and transfer text between applications.
+As a developer, I want the terminal to work exactly like a normal terminal so that copy, paste, and scroll operations are natural and intuitive.
 
-**Why this priority**: Clean copy/paste is a major pain point with existing multiplexers. This significantly improves daily workflow but requires panes and scrollback to be useful.
+**Why this priority**: The "transparent" feel is a core design principle—users shouldn't feel like they're in a special environment.
 
-**Independent Test**: Can be tested by selecting text with mouse, copying, and pasting into another application. Also test pasting content from clipboard into a command. Delivers seamless text transfer between terminal and other applications.
+**Independent Test**: Use the terminal normally—type commands, scroll with mouse, select text, verify everything works as expected without special modes.
 
 **Acceptance Scenarios**:
 
-1. **Given** content is visible in a pane, **When** user clicks and drags with mouse, **Then** text is visually highlighted as a selection
-2. **Given** text is selected, **When** user presses copy shortcut or releases mouse with modifier, **Then** selected text is copied to system clipboard
-3. **Given** a pane is focused, **When** user presses paste shortcut, **Then** system clipboard content is inserted at cursor position
-4. **Given** content spans multiple lines, **When** user selects across lines, **Then** selection follows text flow (not rectangular blocks by default)
-5. **Given** user wants rectangular selection, **When** user holds modifier and drags, **Then** selection is rectangular/block-based
+1. **Given** content is visible, **When** user clicks and drags with mouse, **Then** text is selected and automatically copied to system clipboard (X11 PRIMARY selection)
+2. **Given** content is visible, **When** user double-clicks a word, **Then** the word is selected and copied
+3. **Given** content is visible, **When** user triple-clicks, **Then** the entire line is selected and copied
+4. **Given** text is selected, **When** selection ends, **Then** selected text remains visually highlighted
+5. **Given** the terminal has scrollback content, **When** user scrolls with mouse wheel, **Then** the view scrolls smoothly up/down
+6. **Given** keyboard scroll is needed, **When** user presses `Shift+PageUp/Down`, **Then** the view scrolls by one page
+7. **Given** a pane is focused, **When** user types any character, **Then** it goes directly to the shell (no mode interception)
 
 ---
 
-### User Story 4 - Session Persistence and Restoration (Priority: P4)
+### User Story 4 - Session Persistence (Priority: P2)
 
-As a developer, I want my terminal sessions to persist across restarts so that I can resume my work environment exactly as I left it.
+As a developer, I want my tabs and session to persist across restarts so that I can resume my work exactly where I left off.
 
-**Why this priority**: Session persistence prevents work loss and reduces setup time. Important for power users but not essential for basic functionality.
+**Why this priority**: Session persistence prevents losing context and reduces setup time when reopening the terminal.
 
-**Independent Test**: Can be tested by creating a layout with multiple panes, exiting the application, relaunching, and verifying the layout is restored. Delivers work continuity across sessions.
+**Independent Test**: Create tabs with different directories, exit app, relaunch, verify tabs are restored with correct directories and names.
 
 **Acceptance Scenarios**:
 
-1. **Given** user has an active session with multiple panes, **When** user explicitly saves the session, **Then** layout and pane positions are preserved
-2. **Given** a saved session exists, **When** user launches with restore option, **Then** the previous layout is recreated
-3. **Given** session auto-save is enabled, **When** user exits normally, **Then** current state is automatically saved
-4. **Given** a pane had a running command, **When** session is restored, **Then** a new shell is spawned in that pane (running processes cannot be restored)
+1. **Given** user has multiple tabs open, **When** user exits the application, **Then** tab state is automatically saved
+2. **Given** a saved session exists, **When** user launches the app, **Then** previous tabs are restored with their directories
+3. **Given** a tab was renamed, **When** session is restored, **Then** the custom name is preserved
+4. **Given** tab order was customized, **When** session is restored, **Then** tabs appear in the saved order
+5. **Given** session save fails, **When** user exits, **Then** a warning is shown but exit proceeds
 
 ---
 
-### User Story 5 - Customizable Keybindings and Configuration (Priority: P5)
+### User Story 5 - Tab Customization (Priority: P2)
 
-As a developer, I want to customize keybindings and visual appearance so that the tool fits my workflow and preferences.
+As a developer, I want to rename tabs and reorder them so that I can organize my workspace meaningfully.
 
-**Why this priority**: Customization enables adoption by users with different habits (vim/emacs/tmux users). Important for user satisfaction but the defaults should work for most users.
+**Why this priority**: Customization helps users organize complex workspaces, but basic tab operations come first.
 
-**Independent Test**: Can be tested by modifying the configuration file, reloading config, and verifying changes take effect. Delivers personalized user experience.
+**Independent Test**: Create tabs, rename one, reorder tabs, verify changes persist and display correctly.
 
 **Acceptance Scenarios**:
 
-1. **Given** a configuration file exists, **When** user edits keybindings section, **Then** new keybindings take effect after reload
-2. **Given** user wants tmux-like bindings, **When** user applies tmux preset, **Then** common operations use familiar tmux shortcuts
-3. **Given** configuration is invalid, **When** user attempts to reload, **Then** error message explains the problem and previous config remains active
-4. **Given** user wants to see all keybindings, **When** user opens help overlay, **Then** all available shortcuts are displayed with descriptions
+1. **Given** a tab is focused, **When** user triggers rename action, **Then** an inline editor appears to change the tab name
+2. **Given** a tab has a custom name, **When** user views the tab, **Then** the custom name is displayed instead of auto-generated name
+3. **Given** multiple tabs exist, **When** user presses move-left shortcut, **Then** current tab swaps position with the tab on its left
+4. **Given** multiple tabs exist, **When** user presses move-right shortcut, **Then** current tab swaps position with the tab on its right
+5. **Given** a tab is at the leftmost position, **When** user tries to move left, **Then** nothing happens (no wrap)
 
 ---
 
-### User Story 6 - Visual Feedback and Status Information (Priority: P6)
+### User Story 6 - Configuration (Priority: P3)
 
-As a developer, I want clear visual feedback about the current state so that I know which pane is focused, what mode I'm in, and if there are notifications.
+As a developer, I want to customize keybindings and appearance so that the tool fits my preferences.
 
-**Why this priority**: Visual feedback improves usability but the tool is functional without it. Polish that makes the tool pleasant to use.
+**Why this priority**: Sensible defaults should work for most users; customization is for power users.
 
-**Independent Test**: Can be tested by navigating between panes and modes, verifying visual indicators update correctly. Delivers clear understanding of application state.
+**Independent Test**: Edit config file, reload, verify changes take effect.
 
 **Acceptance Scenarios**:
 
-1. **Given** multiple panes exist, **When** user views the interface, **Then** the focused pane has a distinct visual indicator (border color/style)
-2. **Given** user enters copy mode, **When** mode changes, **Then** a visible indicator shows the current mode
-3. **Given** a background pane has new output, **When** user views the interface, **Then** that pane shows an activity indicator
-4. **Given** an error occurs (e.g., command not found), **When** the error happens, **Then** visual feedback indicates the error state
+1. **Given** a configuration file exists, **When** user edits keybindings, **Then** new keybindings take effect after reload/restart
+2. **Given** user wants status bar on top, **When** user sets position in config, **Then** status bar appears at top
+3. **Given** configuration is invalid, **When** app loads, **Then** error message explains the problem and defaults are used
+4. **Given** user wants custom colors, **When** user sets colors in config, **Then** status bar uses custom colors
 
 ---
 
 ### Edge Cases
 
-- What happens when terminal window is resized to very small dimensions?
-  - Panes must maintain minimum viable size; if impossible, show truncation indicator
-- How does system handle pane close when it's the last pane?
-  - Last pane close exits the application (with confirmation if configured)
+- What happens when terminal window is very small?
+  - Status bar remains visible; terminal content is truncated
+- What happens when closing the last tab?
+  - Application exits (with optional confirmation)
 - What happens when a shell process crashes?
-  - Pane shows exit status and allows respawning a new shell
-- How does copy work when selection spans multiple panes?
-  - Selection is limited to a single pane; crossing pane boundaries ends selection
-- What happens when scrollback buffer reaches maximum size?
-  - Oldest lines are discarded (ring buffer behavior); configurable limit
-- How does the application handle terminals without mouse support?
-  - All operations remain accessible via keyboard; mouse features gracefully disabled
+  - Tab shows exit status and can be closed or respawned
+- What happens when scrollback buffer is full?
+  - Oldest lines are discarded (ring buffer); configurable limit
+- How does selection work with wrapped lines?
+  - Selection follows text flow naturally across wrapped lines
+- What if Nerd Fonts are not installed?
+  - Fallback to Unicode symbols; warn user on first run
+
+---
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
-**Pane Management**
-- **FR-001**: System MUST allow splitting any pane horizontally or vertically
-- **FR-002**: System MUST allow closing any individual pane
-- **FR-003**: System MUST allow resizing panes by dragging borders or keyboard shortcuts
-- **FR-004**: System MUST allow navigating between panes using keyboard shortcuts
-- **FR-005**: System MUST spawn a new shell process in each created pane
+**Tab Management**
+- **FR-001**: System MUST allow creating new tabs with `Ctrl+T`
+- **FR-002**: System MUST allow closing the current tab with `Ctrl+W`
+- **FR-003**: System MUST allow navigating to next tab with `Shift+Right`
+- **FR-004**: System MUST allow navigating to previous tab with `Shift+Left`
+- **FR-005**: System MUST spawn a new shell process in each created tab
+- **FR-006**: System MUST allow reordering tabs (move left/right)
+- **FR-007**: System MUST allow renaming tabs
 
-**Scrollback**
-- **FR-006**: System MUST maintain a scrollback buffer for each pane (minimum 10,000 lines default)
-- **FR-007**: System MUST support mouse wheel scrolling in any pane
-- **FR-008**: System MUST support keyboard-based scrolling (Page Up/Down, half-page, line-by-line)
-- **FR-009**: System MUST provide visual indication when not at latest output
-- **FR-010**: System MUST support configurable scroll-off margin
+**Status Bar**
+- **FR-008**: System MUST display a status bar with tabs
+- **FR-009**: System MUST display Nerd Font icons for tabs
+- **FR-010**: System MUST display current directory in each tab
+- **FR-011**: System MUST display process name if different from default shell
+- **FR-012**: System MUST visually distinguish the active tab (lighter color)
+- **FR-013**: System MUST display session name with icon
+- **FR-014**: System MUST support configurable status bar position (top/bottom)
 
-**Copy/Paste**
-- **FR-011**: System MUST support mouse-based text selection
-- **FR-012**: System MUST support keyboard-based text selection (visual mode)
-- **FR-013**: System MUST copy selected text to system clipboard
-- **FR-014**: System MUST paste from system clipboard into focused pane
-- **FR-015**: System MUST support both line-based and rectangular selection modes
+**Terminal Behavior (Transparent)**
+- **FR-015**: System MUST pass all keyboard input directly to the shell (except reserved shortcuts)
+- **FR-016**: System MUST support mouse text selection with automatic clipboard copy
+- **FR-017**: System MUST support double-click to select word
+- **FR-018**: System MUST support triple-click to select line
+- **FR-019**: System MUST keep selected text visually highlighted
+- **FR-020**: System MUST support mouse wheel scrolling
+- **FR-021**: System MUST support keyboard scrolling (`Shift+PageUp/Down`)
+- **FR-022**: System MUST maintain scrollback buffer (configurable, default 10,000 lines)
 
-**Session Management**
-- **FR-016**: System MUST support saving current layout to a file
-- **FR-017**: System MUST support restoring layout from a saved file
-- **FR-018**: System MUST support named sessions
+**Session Persistence**
+- **FR-023**: System MUST auto-save session state on exit
+- **FR-024**: System MUST restore tabs on startup
+- **FR-025**: System MUST preserve tab names and order
+- **FR-026**: System MUST support named sessions
 
 **Configuration**
-- **FR-019**: System MUST load configuration from a file on startup
-- **FR-020**: System MUST support runtime configuration reload without restart
-- **FR-021**: System MUST provide discoverable keybinding help
-- **FR-022**: System MUST support customizable color schemes
+- **FR-027**: System MUST load configuration from YAML file
+- **FR-028**: System MUST support customizable keybindings
+- **FR-029**: System MUST support customizable colors
+- **FR-030**: System MUST provide sensible defaults
 
-**Visual**
-- **FR-023**: System MUST visually indicate the currently focused pane
-- **FR-024**: System MUST indicate current mode (normal, copy, resize)
-- **FR-025**: System MUST provide activity indicators for background panes
+### Non-Functional Requirements
 
-### Key Entities
+- **NFR-001**: Application MUST start in under 200ms
+- **NFR-002**: Scrolling MUST remain smooth with 100,000 lines of history
+- **NFR-003**: UI MUST require Nerd Fonts for optimal display
+- **NFR-004**: Application MUST gracefully handle missing Nerd Fonts with fallbacks
 
-- **Pane**: A rectangular region containing a terminal session; has position, size, scrollback buffer, shell process, and focus state
-- **Layout**: Hierarchical arrangement of panes; can be split horizontally or vertically; maintains relative sizes
-- **Session**: Named collection of panes with their layout; can be saved and restored
-- **Keybinding**: Mapping from key combination to action; organized by mode (normal, copy, resize)
-- **Configuration**: User preferences including keybindings, colors, scroll settings, and behavior options
+---
+
+## Key Entities
+
+- **Tab**: A terminal session with shell process, scrollback buffer, name, directory, and display state
+- **StatusBar**: UI element containing tab list and session info; configurable position
+- **Session**: Named collection of tabs with their state; auto-saved and restored
+- **Configuration**: User preferences for keybindings, colors, and behavior
+
+---
 
 ## Success Criteria *(mandatory)*
 
 ### Measurable Outcomes
 
-- **SC-001**: Users can create a 4-pane layout (2x2 grid) in under 10 seconds using default keybindings
-- **SC-002**: Users can scroll through 10,000 lines of history and return to bottom in under 2 seconds total interaction time
-- **SC-003**: Users can select, copy, and paste text between panes in under 5 seconds
-- **SC-004**: 90% of users successfully complete basic pane operations on first attempt without consulting documentation
-- **SC-005**: Application starts and displays first pane in under 200 milliseconds
-- **SC-006**: Scrolling remains smooth (no visible stutter) with 100,000 lines of scrollback
-- **SC-007**: Users familiar with tmux can switch to preset keybindings and be productive within 5 minutes
-- **SC-008**: Configuration errors are reported with actionable messages that lead to resolution 95% of the time
+- **SC-001**: Users can create 5 tabs and navigate between them in under 10 seconds
+- **SC-002**: Users can select and copy text with mouse in under 2 seconds (no mode switching)
+- **SC-003**: Application starts and displays first tab in under 200 milliseconds
+- **SC-004**: Session restore completes in under 500ms for 10 tabs
+- **SC-005**: Scrolling remains smooth with 100,000 lines of scrollback
+- **SC-006**: 95% of users can use basic tab operations without documentation (intuitive shortcuts)
+- **SC-007**: Status bar renders correctly with Nerd Fonts on all tested terminal emulators
+
+---
 
 ## Assumptions
 
-- Users have a terminal emulator that supports the features being used (true color, mouse, etc.)
-- The application will gracefully degrade features when terminal capabilities are limited
-- Shell spawned in panes will be the user's default shell (from SHELL environment variable)
-- Default keybindings will be intuitive for users unfamiliar with tmux/screen
-- Configuration file format will be YAML for human readability
+- Users have a terminal emulator that supports true color and mouse
+- Users have a Nerd Font installed (or accept degraded icon display)
+- Shell spawned in tabs is the user's default shell (`$SHELL`)
+- Default keybindings are intuitive for users familiar with browsers/editors
+- Configuration file format is YAML for human readability
+
+---
+
+## Future Considerations (Out of Scope for MVP)
+
+- **Splits/Panes**: Dividing a tab into multiple terminal regions (deferred)
+- **Direct tab access**: `Ctrl+1` to `Ctrl+9` for direct tab navigation
+- **Activity indicators**: Visual notification for background tab activity
+- **Duplicate tab**: Create new tab with same directory
+- **Tab groups**: Organize tabs into named groups

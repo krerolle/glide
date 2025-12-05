@@ -5,19 +5,19 @@
 
 ## Summary
 
-Build a modern terminal multiplexer in Go using the Lazygit TUI framework patterns (jesseduffield/gocui + tcell/v2). The application provides pane management, easy scrollback navigation (mouse + keyboard), clean copy/paste with system clipboard integration, session persistence, and extensive YAML-based customization. Key differentiator from tmux/screen/zellij is improved UX for scrollback and copy operations.
+Build a **minimalist tabbed terminal multiplexer** in Go. The application provides tab management, transparent terminal experience (native copy/paste/scroll), session persistence, and a stylish status bar with Nerd Font icons. Key differentiator: feels like a native terminal with added tab organization—no modes, no complex UI, just tabs and terminal.
 
 ## Technical Context
 
 **Language/Version**: Go 1.21+ with modules enabled
-**Primary Dependencies**: jesseduffield/gocui (forked), gdamore/tcell/v2, creack/pty, gopkg.in/yaml.v3, cobra
+**Primary Dependencies**: gdamore/tcell/v2, creack/pty, gopkg.in/yaml.v3, cobra
 **Storage**: File-based (YAML for config, JSON for sessions)
 **Testing**: Go standard testing package with testify/assert, testify/mock. All test files require `//go:build tests` tag.
 **Target Platform**: Linux, macOS, Windows (via WSL) - any terminal with PTY support
 **Project Type**: Single CLI application
 **Performance Goals**: 60fps rendering, <200ms startup, 100k+ lines scrollback without stutter
-**Constraints**: <50MB memory for 10 panes, <16ms frame time, keyboard-only fallback required
-**Scale/Scope**: Single-user desktop application, ~15-20k LOC estimated
+**Constraints**: <50MB memory for 10 tabs, <16ms frame time, Nerd Fonts required for icons
+**Scale/Scope**: Single-user desktop application, ~10-15k LOC estimated
 
 ## Constitution Check
 
@@ -25,11 +25,11 @@ Build a modern terminal multiplexer in Go using the Lazygit TUI framework patter
 
 | Principle | Status | Notes |
 |-----------|--------|-------|
-| I. Component-Based Architecture | ✅ PASS | Design uses separate packages: gui, views, contexts, layout, keybindings, config, pty, clipboard |
+| I. Component-Based Architecture | ✅ PASS | Separate packages: gui, tabs, statusbar, terminal, config, clipboard, session |
 | II. Go Best Practices | ✅ PASS | Interfaces for testability, dependency injection, explicit error handling |
-| III. Terminal Compatibility First | ✅ PASS | Using tcell/v2 + creack/pty, graceful degradation for mouse/color |
-| IV. Test-Driven Quality | ✅ PASS | Unit tests per component, integration tests for PTY, benchmarks for scrolling |
-| V. User Experience Standards | ✅ PASS | YAML config, discoverable keybindings, <100ms feedback, scroll-off margins |
+| III. Terminal Compatibility First | ✅ PASS | Using tcell/v2 + creack/pty, graceful degradation for missing features |
+| IV. Test-Driven Quality | ✅ PASS | Unit tests per component, integration tests for PTY/clipboard |
+| V. User Experience Standards | ✅ PASS | Transparent terminal feel, intuitive shortcuts, Nerd Font icons |
 
 **Gate Result**: ✅ PASS - All principles satisfied
 
@@ -55,47 +55,42 @@ cmd/glide/
 
 internal/
 ├── gui/
-│   ├── gui.go           # Main GUI struct, event loop
-│   ├── layout.go        # Layout calculation on resize
+│   ├── gui.go           # Main GUI struct, event loop, screen management
+│   ├── input.go         # Input handling (keyboard/mouse dispatch)
 │   └── gui_test.go
-├── views/
-│   ├── pane.go          # Terminal pane view implementation
-│   ├── statusbar.go     # Status bar view
-│   ├── help.go          # Help overlay view
-│   └── pane_test.go
-├── contexts/
-│   ├── manager.go       # Context stack management
-│   ├── normal.go        # Normal mode context
-│   ├── copy.go          # Copy/selection mode context
-│   ├── resize.go        # Resize mode context
+├── tabs/
+│   ├── manager.go       # Tab list management (create, close, navigate, reorder)
+│   ├── tab.go           # Single tab struct with terminal session
 │   └── manager_test.go
-├── layout/
-│   ├── tree.go          # Binary tree layout structure
-│   ├── split.go         # Split operations (horizontal/vertical) + resize logic
-│   └── tree_test.go
-├── keybindings/
-│   ├── registry.go      # Keybinding registration
-│   ├── actions.go       # Action implementations
-│   ├── presets.go       # Preset keybinding sets (default, tmux)
-│   └── registry_test.go
-├── config/
-│   ├── config.go        # Configuration struct and loading
-│   ├── defaults.go      # Default configuration values
-│   ├── validate.go      # Configuration validation
-│   └── config_test.go
+├── statusbar/
+│   ├── statusbar.go     # Status bar rendering
+│   ├── icons.go         # Nerd Font icon mapping
+│   ├── colors.go        # Color scheme definitions
+│   └── statusbar_test.go
+├── terminal/
+│   ├── terminal.go      # VT100/ANSI terminal emulator
+│   ├── buffer.go        # Screen buffer with scrollback
+│   ├── selection.go     # Text selection (single/double/triple click)
+│   ├── renderer.go      # Render buffer to tcell screen
+│   └── terminal_test.go
 ├── pty/
 │   ├── pty.go           # PTY wrapper using creack/pty
 │   ├── shell.go         # Shell process management
 │   └── pty_test.go
 ├── clipboard/
 │   ├── clipboard.go     # Clipboard interface
-│   ├── clipboard_linux.go   # Linux implementation (xclip/xsel)
-│   ├── clipboard_darwin.go  # macOS implementation (pbcopy)
+│   ├── clipboard_linux.go   # Linux: xclip/xsel + PRIMARY selection
+│   ├── clipboard_darwin.go  # macOS: pbcopy/pbpaste
 │   └── clipboard_test.go
-├── scrollback/
-│   ├── buffer.go        # Ring buffer for scrollback
-│   ├── renderer.go      # Scrollback rendering with viewport
-│   └── buffer_test.go
+├── config/
+│   ├── config.go        # Configuration struct and loading
+│   ├── defaults.go      # Default configuration values
+│   ├── validate.go      # Configuration validation
+│   └── config_test.go
+├── keybindings/
+│   ├── registry.go      # Keybinding registration
+│   ├── actions.go       # Action implementations
+│   └── registry_test.go
 └── session/
     ├── session.go       # Session save/restore logic
     ├── serializer.go    # JSON serialization
@@ -103,9 +98,9 @@ internal/
 
 tests/
 ├── integration/
-│   ├── pane_test.go     # Multi-pane integration tests
-│   ├── scroll_test.go   # Scrollback integration tests
-│   └── clipboard_test.go
+│   ├── tabs_test.go     # Tab lifecycle integration tests
+│   ├── selection_test.go # Text selection tests
+│   └── session_test.go  # Session persistence tests
 └── benchmark/
     ├── scroll_bench_test.go
     └── render_bench_test.go
@@ -116,8 +111,100 @@ docs/
 └── keybindings.md
 ```
 
-**Structure Decision**: Single project structure chosen as this is a standalone CLI application with no separate frontend/backend. Go package organization follows Lazygit patterns with internal/ for private packages.
+**Structure Decision**: Simplified from previous split-based architecture. `tabs/` replaces `layout/` as tabs are linear (not tree). `terminal/` is new—proper VT100 emulation. `statusbar/` is dedicated package for the main UI element.
+
+## Key Architectural Decisions
+
+### 1. Tab-Based Instead of Tree Layout
+
+**Previous**: Binary tree for splits (horizontal/vertical panes)
+**New**: Simple ordered list of tabs
+
+```go
+// internal/tabs/manager.go
+type Manager struct {
+    tabs       []*Tab
+    activeIdx  int
+    onChanged  func()
+}
+
+func (m *Manager) CreateTab() *Tab
+func (m *Manager) CloseTab(idx int) error
+func (m *Manager) NextTab()
+func (m *Manager) PrevTab()
+func (m *Manager) MoveTab(from, to int)
+```
+
+### 2. Transparent Terminal (No Modes)
+
+**Previous**: Normal/Copy/Resize modes with explicit transitions
+**New**: Terminal always in "normal" mode—all input goes to shell except reserved shortcuts
+
+Reserved shortcuts (configurable):
+- `Ctrl+T` - New tab
+- `Ctrl+W` - Close tab  
+- `Shift+Left/Right` - Navigate tabs
+- `Shift+PageUp/Down` - Scroll
+- Tab reorder/rename shortcuts (TBD)
+
+### 3. Native Selection Behavior
+
+**Previous**: Copy mode with visual selection
+**New**: X11-style selection—mouse select = auto copy to PRIMARY
+
+```go
+// internal/terminal/selection.go
+type Selection struct {
+    Start, End Position
+    Active     bool
+}
+
+func (s *Selection) OnMouseDown(pos Position)      // Start selection
+func (s *Selection) OnMouseDrag(pos Position)      // Extend selection
+func (s *Selection) OnMouseUp()                     // Copy to clipboard
+func (s *Selection) OnDoubleClick(pos Position)   // Select word
+func (s *Selection) OnTripleClick(pos Position)   // Select line
+```
+
+### 4. Status Bar as Primary UI
+
+Single row with:
+```
+[Session Icon + Name] | [Tab1] [Tab2*] [Tab3] |
+                         ^active (highlighted)
+```
+
+Position configurable: top or bottom of screen.
+
+### 5. Session Persistence
+
+Auto-save on exit:
+```json
+{
+  "name": "dev",
+  "tabs": [
+    {"name": null, "cwd": "/home/user/dev/glide", "customName": false},
+    {"name": "server", "cwd": "/home/user/dev/api", "customName": true}
+  ],
+  "activeTab": 0
+}
+```
 
 ## Complexity Tracking
 
-> No violations - design aligns with all Constitution principles.
+> No violations - simplified architecture compared to split-based design.
+
+## Migration Notes
+
+The existing implementation (Phase 1-3 from previous spec) includes:
+- `internal/layout/` - Binary tree layout → **TO BE REPLACED** by `internal/tabs/`
+- `internal/views/pane.go` - Pane view → **TO BE REFACTORED** into `internal/terminal/`
+- `internal/contexts/` - Mode management → **TO BE REMOVED** (no modes)
+- `internal/gui/` - GUI framework → **TO BE SIMPLIFIED**
+- `internal/scrollback/` - Ring buffer → **TO BE MERGED** into `internal/terminal/buffer.go`
+
+Existing code to keep:
+- `internal/config/` - Configuration (needs updates for new options)
+- `internal/pty/` - PTY wrapper (works as-is)
+- `internal/keybindings/` - Registry (needs new default bindings)
+- `cmd/glide/main.go` - CLI structure (needs updates)
