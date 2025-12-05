@@ -116,6 +116,25 @@ func (m *Manager) CloseActive() error {
 	return m.CloseTab(idx)
 }
 
+// CloseByID closes the tab with the given ID.
+func (m *Manager) CloseByID(tabID string) error {
+	m.mu.RLock()
+	idx := -1
+	for i, tab := range m.tabs {
+		if tab.ID == tabID {
+			idx = i
+			break
+		}
+	}
+	m.mu.RUnlock()
+
+	if idx == -1 {
+		return nil // Tab already closed
+	}
+
+	return m.CloseTab(idx)
+}
+
 // NextTab activates the next tab (wraps around).
 func (m *Manager) NextTab() {
 	m.mu.Lock()

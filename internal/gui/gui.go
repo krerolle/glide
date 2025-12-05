@@ -26,6 +26,7 @@ type Gui struct {
 	statusBar      *statusbar.StatusBar
 	registry       *keybindings.Registry
 	clipboard      clipboard.Clipboard
+	chordHandler   *keybindings.ChordHandler
 
 	mu         sync.RWMutex
 	running    bool
@@ -38,6 +39,9 @@ type Gui struct {
 	// Mouse state for selection
 	lastClickTime time.Time
 	clickCount    int
+
+	// Cleanup synchronization
+	cleanupOnce sync.Once
 
 	onQuit func()
 }
@@ -113,6 +117,21 @@ func New(opts Options) (*Gui, error) {
 	}
 	sb := statusbar.New(screen, tabManager, sbConfig)
 
+	// Create chord handler for prefix-based keybindings
+	chordCfg := keybindings.DefaultChordConfig()
+	if cfg.Keybindings.Chord.Timeout > 0 {
+		chordCfg.Timeout = time.Duration(cfg.Keybindings.Chord.Timeout) * time.Millisecond
+	}
+	chordHandler := keybindings.NewChordHandler(chordCfg)
+
+	// Register chord bindings
+	chordHandler.Bind('t', "new_tab", "New tab")
+	chordHandler.Bind('k', "close_tab", "Close tab")
+	chordHandler.Bind('q', "quit", "Quit Glide")
+	chordHandler.Bind('h', "move_tab_left", "Move tab left")
+	chordHandler.Bind('l', "move_tab_right", "Move tab right")
+	chordHandler.Bind('r', "rename_tab", "Rename tab")
+
 	g := &Gui{
 		screen:         screen,
 		config:         cfg,
@@ -121,6 +140,7 @@ func New(opts Options) (*Gui, error) {
 		statusBar:      sb,
 		registry:       registry,
 		clipboard:      clipboard.New(),
+		chordHandler:   chordHandler,
 		terminals:      make(map[string]*terminal.Terminal),
 		renderer:       terminal.NewRenderer(screen),
 		running:        false,
@@ -137,6 +157,14 @@ func New(opts Options) (*Gui, error) {
 
 // Run starts the main event loop.
 func (g *Gui) Run() error {
+	// Ensure cleanup on panic
+	defer func() {
+		if r := recover(); r != nil {
+			g.Close()
+			panic(r) // Re-panic after cleanup
+		}
+	}()
+
 	g.mu.Lock()
 	g.running = true
 	g.mu.Unlock()
@@ -200,9 +228,27 @@ func (g *Gui) Size() (width, height int) {
 
 // Close cleans up GUI resources.
 func (g *Gui) Close() {
+	g.cleanupOnce.Do(func() {
+		g.cleanup()
+	})
+}
+
+// cleanup performs the actual cleanup. Must only be called once via cleanupOnce.
+func (g *Gui) cleanup() {
+	// Save session if enabled
 	g.SaveSession()
+
+	// Close all tabs (this gracefully closes PTYs)
 	g.tabManager.CloseAll()
+
+	// Finalize tcell screen
 	g.screen.Fini()
+
+	// Print reset sequence to ensure terminal is clean
+	// \033c = Full reset
+	// \033[H = Cursor to home
+	// \033[2J = Clear screen
+	fmt.Print("\033c\033[H\033[2J")
 }
 
 // SaveSession persists the current session state to disk.
@@ -293,52 +339,161 @@ func (g *Gui) handleEvent(ev tcell.Event) {
 }
 
 func (g *Gui) handleKeyEvent(ev *tcell.EventKey) {
-	// Normalize the key for lookup
-	// tcell sends Ctrl+letter as KeyCtrlA-KeyCtrlZ, but we store them as
-	// KeyRune with ModCtrl, so we need to convert
-	key := g.normalizeKey(ev)
+	key := ev.Key()
+	r := ev.Rune()
+	mod := ev.Modifiers()
 
-	if action, ok := g.registry.Lookup(key, keybindings.ModeGlobal); ok {
-		g.executeAction(action)
+	// Handle direct keybindings (Shift+Arrow for tab navigation)
+	if g.handleDirectKeybinding(ev) {
 		g.Refresh()
 		return
 	}
 
-	// Otherwise, forward to active terminal
+	// Process through chord handler
+	result, action := g.chordHandler.HandleKey(key, r, mod)
+
+	switch result {
+	case keybindings.ChordResultConsumed:
+		// Entered pending state - update status bar to show prefix indicator
+		g.statusBar.SetMessage(g.chordHandler.PrefixString() + "-")
+		g.Refresh()
+		return
+
+	case keybindings.ChordResultAction:
+		g.statusBar.ClearMessage()
+		switch action {
+		case "forward_prefix":
+			// Send Ctrl+G to PTY
+			g.forwardKeyToPTY(tcell.KeyCtrlG, 0, 0)
+		case "forward_prefix_and_key":
+			// Send Ctrl+G then the key to PTY
+			g.forwardKeyToPTY(tcell.KeyCtrlG, 0, 0)
+			g.forwardKeyToPTY(key, r, mod)
+		default:
+			g.executeAction(action)
+		}
+		g.Refresh()
+		return
+
+	case keybindings.ChordResultForward:
+		// Clear any pending message if we were in pending state
+		if g.statusBar != nil {
+			g.statusBar.ClearMessage()
+		}
+		// Forward to active terminal
+		g.forwardKeyToPTY(key, r, mod)
+	}
+}
+
+// handleDirectKeybinding handles keybindings that don't use the chord prefix.
+func (g *Gui) handleDirectKeybinding(ev *tcell.EventKey) bool {
+	key := ev.Key()
+	mod := ev.Modifiers()
+
+	// Shift+Left/Right for tab navigation (direct, no prefix)
+	if mod&tcell.ModShift != 0 {
+		switch key {
+		case tcell.KeyLeft:
+			g.tabManager.PrevTab()
+			return true
+		case tcell.KeyRight:
+			g.tabManager.NextTab()
+			return true
+		}
+	}
+
+	// Shift+PageUp/Down for scrollback (direct, no prefix)
+	if mod&tcell.ModShift != 0 {
+		switch key {
+		case tcell.KeyPgUp:
+			g.scrollPageUp()
+			return true
+		case tcell.KeyPgDn:
+			g.scrollPageDown()
+			return true
+		}
+	}
+
+	return false
+}
+
+// forwardKeyToPTY sends a key event to the active terminal's PTY.
+func (g *Gui) forwardKeyToPTY(key tcell.Key, r rune, mod tcell.ModMask) {
 	tab := g.tabManager.ActiveTab()
 	if tab == nil {
 		return
 	}
 
-	// Convert key event to bytes and send to PTY
-	data := g.keyEventToBytes(ev)
-	if len(data) > 0 {
-		tab.Write(data)
-	}
-}
+	// Convert key to bytes
+	var data []byte
 
-// normalizeKey converts tcell key events to our normalized Key format.
-// tcell represents Ctrl+letter as KeyCtrlA-KeyCtrlZ, but we need to match
-// against keys parsed from config which use KeyRune + ModCtrl.
-func (g *Gui) normalizeKey(ev *tcell.EventKey) keybindings.Key {
-	k := ev.Key()
-	mod := ev.Modifiers()
-	r := ev.Rune()
-
-	// Convert KeyCtrlA-KeyCtrlZ to KeyRune + ModCtrl
-	if k >= tcell.KeyCtrlA && k <= tcell.KeyCtrlZ {
-		letter := rune('a' + (k - tcell.KeyCtrlA))
-		return keybindings.Key{
-			Rune:      letter,
-			Key:       tcell.KeyRune,
-			Modifiers: mod | tcell.ModCtrl,
+	// Handle special keys
+	switch key {
+	case tcell.KeyRune:
+		data = []byte(string(r))
+	case tcell.KeyEnter:
+		data = []byte{'\r'}
+	case tcell.KeyBackspace, tcell.KeyBackspace2:
+		data = []byte{0x7f}
+	case tcell.KeyTab:
+		data = []byte{'\t'}
+	case tcell.KeyEscape:
+		data = []byte{0x1b}
+	case tcell.KeyUp:
+		data = []byte{0x1b, '[', 'A'}
+	case tcell.KeyDown:
+		data = []byte{0x1b, '[', 'B'}
+	case tcell.KeyRight:
+		data = []byte{0x1b, '[', 'C'}
+	case tcell.KeyLeft:
+		data = []byte{0x1b, '[', 'D'}
+	case tcell.KeyHome:
+		data = []byte{0x1b, '[', 'H'}
+	case tcell.KeyEnd:
+		data = []byte{0x1b, '[', 'F'}
+	case tcell.KeyPgUp:
+		data = []byte{0x1b, '[', '5', '~'}
+	case tcell.KeyPgDn:
+		data = []byte{0x1b, '[', '6', '~'}
+	case tcell.KeyInsert:
+		data = []byte{0x1b, '[', '2', '~'}
+	case tcell.KeyDelete:
+		data = []byte{0x1b, '[', '3', '~'}
+	case tcell.KeyF1:
+		data = []byte{0x1b, 'O', 'P'}
+	case tcell.KeyF2:
+		data = []byte{0x1b, 'O', 'Q'}
+	case tcell.KeyF3:
+		data = []byte{0x1b, 'O', 'R'}
+	case tcell.KeyF4:
+		data = []byte{0x1b, 'O', 'S'}
+	case tcell.KeyF5:
+		data = []byte{0x1b, '[', '1', '5', '~'}
+	case tcell.KeyF6:
+		data = []byte{0x1b, '[', '1', '7', '~'}
+	case tcell.KeyF7:
+		data = []byte{0x1b, '[', '1', '8', '~'}
+	case tcell.KeyF8:
+		data = []byte{0x1b, '[', '1', '9', '~'}
+	case tcell.KeyF9:
+		data = []byte{0x1b, '[', '2', '0', '~'}
+	case tcell.KeyF10:
+		data = []byte{0x1b, '[', '2', '1', '~'}
+	case tcell.KeyF11:
+		data = []byte{0x1b, '[', '2', '3', '~'}
+	case tcell.KeyF12:
+		data = []byte{0x1b, '[', '2', '4', '~'}
+	case tcell.KeyCtrlSpace:
+		data = []byte{0x00}
+	default:
+		// Handle Ctrl+letter
+		if key >= tcell.KeyCtrlA && key <= tcell.KeyCtrlZ {
+			data = []byte{byte(key - tcell.KeyCtrlA + 1)}
 		}
 	}
 
-	return keybindings.Key{
-		Rune:      r,
-		Key:       k,
-		Modifiers: mod,
+	if len(data) > 0 {
+		tab.Write(data)
 	}
 }
 
@@ -374,8 +529,22 @@ func (g *Gui) handleMouseEvent(ev *tcell.EventMouse) {
 	case buttons&tcell.WheelDown != 0:
 		term.ScrollDown(3)
 		g.Refresh()
+	case buttons&tcell.Button2 != 0:
+		// Middle-click - paste from PRIMARY
+		if text, err := g.clipboard.PastePrimary(); err == nil && text != "" {
+			tab.Write([]byte(text))
+		}
+		g.Refresh()
 	case buttons&tcell.Button1 != 0:
-		g.handleMouseClick(x, termRow, term)
+		// Check if this is a drag (mouse move with button held)
+		if g.clickCount > 0 && time.Since(g.lastClickTime) > 50*time.Millisecond {
+			// This is a drag - extend selection
+			pos := terminal.Position{Row: termRow, Col: x}
+			term.Selection().OnMouseDrag(pos)
+			g.Refresh()
+		} else {
+			g.handleMouseClick(x, termRow, term)
+		}
 	case buttons == tcell.ButtonNone:
 		// Mouse up - finalize selection and copy
 		sel := term.Selection()
@@ -456,6 +625,8 @@ func (g *Gui) handlePaste(ev *tcell.EventPaste) {
 
 func (g *Gui) executeAction(action string) {
 	switch action {
+	case "quit":
+		g.Quit()
 	case "new_tab":
 		g.createNewTab()
 	case "close_tab":
@@ -510,16 +681,17 @@ func (g *Gui) createNewTab() error {
 	p.Resize(uint16(termHeight), uint16(width))
 	tab.SetPTY(p)
 
+	// Capture tab ID for the goroutine (tab pointer may change)
+	tabID := tab.ID
+
 	// Set up output handler - THIS IS CRITICAL for displaying content
 	go func() {
 		buf := make([]byte, 32*1024)
 		for {
 			n, err := p.Read(buf)
 			if err != nil {
-				// PTY closed
-				if tab.OnExit() != nil {
-					tab.OnExit()(nil)
-				}
+				// PTY closed (EOF or error) - close the tab
+				g.handleTabExit(tabID)
 				return
 			}
 			if n > 0 {
@@ -530,6 +702,22 @@ func (g *Gui) createNewTab() error {
 	}()
 
 	return nil
+}
+
+// handleTabExit handles the cleanup when a tab's shell process exits.
+func (g *Gui) handleTabExit(tabID string) {
+	g.mu.Lock()
+	// Clean up terminal
+	delete(g.terminals, tabID)
+	g.mu.Unlock()
+
+	// Close the tab
+	if err := g.tabManager.CloseByID(tabID); err == tabs.ErrNoTabs {
+		// Last tab closed, quit
+		g.Quit()
+	}
+
+	g.Refresh()
 }
 
 func (g *Gui) closeCurrentTab() {
@@ -646,76 +834,6 @@ func (g *Gui) drawStatusBar() {
 	width, height := g.screen.Size()
 	y := g.statusBar.GetY(height)
 	g.statusBar.Render(width, y)
-}
-
-// keyEventToBytes converts a tcell key event to terminal input bytes.
-func (g *Gui) keyEventToBytes(ev *tcell.EventKey) []byte {
-	// Handle special keys
-	switch ev.Key() {
-	case tcell.KeyRune:
-		return []byte(string(ev.Rune()))
-	case tcell.KeyEnter:
-		return []byte{'\r'}
-	case tcell.KeyBackspace, tcell.KeyBackspace2:
-		return []byte{0x7f}
-	case tcell.KeyTab:
-		return []byte{'\t'}
-	case tcell.KeyEscape:
-		return []byte{0x1b}
-	case tcell.KeyUp:
-		return []byte{0x1b, '[', 'A'}
-	case tcell.KeyDown:
-		return []byte{0x1b, '[', 'B'}
-	case tcell.KeyRight:
-		return []byte{0x1b, '[', 'C'}
-	case tcell.KeyLeft:
-		return []byte{0x1b, '[', 'D'}
-	case tcell.KeyHome:
-		return []byte{0x1b, '[', 'H'}
-	case tcell.KeyEnd:
-		return []byte{0x1b, '[', 'F'}
-	case tcell.KeyPgUp:
-		return []byte{0x1b, '[', '5', '~'}
-	case tcell.KeyPgDn:
-		return []byte{0x1b, '[', '6', '~'}
-	case tcell.KeyInsert:
-		return []byte{0x1b, '[', '2', '~'}
-	case tcell.KeyDelete:
-		return []byte{0x1b, '[', '3', '~'}
-	case tcell.KeyF1:
-		return []byte{0x1b, 'O', 'P'}
-	case tcell.KeyF2:
-		return []byte{0x1b, 'O', 'Q'}
-	case tcell.KeyF3:
-		return []byte{0x1b, 'O', 'R'}
-	case tcell.KeyF4:
-		return []byte{0x1b, 'O', 'S'}
-	case tcell.KeyF5:
-		return []byte{0x1b, '[', '1', '5', '~'}
-	case tcell.KeyF6:
-		return []byte{0x1b, '[', '1', '7', '~'}
-	case tcell.KeyF7:
-		return []byte{0x1b, '[', '1', '8', '~'}
-	case tcell.KeyF8:
-		return []byte{0x1b, '[', '1', '9', '~'}
-	case tcell.KeyF9:
-		return []byte{0x1b, '[', '2', '0', '~'}
-	case tcell.KeyF10:
-		return []byte{0x1b, '[', '2', '1', '~'}
-	case tcell.KeyF11:
-		return []byte{0x1b, '[', '2', '3', '~'}
-	case tcell.KeyF12:
-		return []byte{0x1b, '[', '2', '4', '~'}
-	case tcell.KeyCtrlSpace:
-		return []byte{0x00}
-	default:
-		// Handle Ctrl+letter
-		if ev.Key() >= tcell.KeyCtrlA && ev.Key() <= tcell.KeyCtrlZ {
-			return []byte{byte(ev.Key() - tcell.KeyCtrlA + 1)}
-		}
-	}
-
-	return nil
 }
 
 // loadKeybindingsFromConfig loads keybindings from configuration.

@@ -1,0 +1,267 @@
+package keybindings
+
+import (
+	"sync"
+	"time"
+
+	"github.com/gdamore/tcell/v2"
+)
+
+// ChordState represents the state of chord-based keybinding input.
+type ChordState int
+
+const (
+	ChordNormal  ChordState = iota // Normal state, all input forwarded to PTY
+	ChordPending                   // After prefix key, waiting for command key
+)
+
+// ChordAction represents an action that can be executed after a chord.
+type ChordAction struct {
+	Key         rune
+	Action      string
+	Description string
+}
+
+// ChordHandler manages chord-based keybindings with a prefix key.
+// All Glide commands use a prefix (default Ctrl+G) to avoid conflicts with shell.
+type ChordHandler struct {
+	mu sync.Mutex
+
+	state      ChordState
+	prefixKey  tcell.Key
+	prefixRune rune
+	prefixMod  tcell.ModMask
+	timeout    time.Duration
+	timer      *time.Timer
+
+	bindings map[rune]ChordAction
+
+	onTimeout    func()
+	onStateChange func(ChordState)
+}
+
+// ChordConfig holds configuration for the chord handler.
+type ChordConfig struct {
+	PrefixKey  tcell.Key
+	PrefixRune rune
+	PrefixMod  tcell.ModMask
+	Timeout    time.Duration
+}
+
+// DefaultChordConfig returns the default chord configuration (Ctrl+G prefix).
+func DefaultChordConfig() ChordConfig {
+	return ChordConfig{
+		PrefixKey:  tcell.KeyRune,
+		PrefixRune: 'g',
+		PrefixMod:  tcell.ModCtrl,
+		Timeout:    500 * time.Millisecond,
+	}
+}
+
+// NewChordHandler creates a new chord handler with the given configuration.
+func NewChordHandler(cfg ChordConfig) *ChordHandler {
+	return &ChordHandler{
+		state:      ChordNormal,
+		prefixKey:  cfg.PrefixKey,
+		prefixRune: cfg.PrefixRune,
+		prefixMod:  cfg.PrefixMod,
+		timeout:    cfg.Timeout,
+		bindings:   make(map[rune]ChordAction),
+	}
+}
+
+// Bind registers an action for a key after the prefix.
+func (h *ChordHandler) Bind(key rune, action, description string) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.bindings[key] = ChordAction{
+		Key:         key,
+		Action:      action,
+		Description: description,
+	}
+}
+
+// SetOnTimeout sets the callback for when prefix times out.
+func (h *ChordHandler) SetOnTimeout(fn func()) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.onTimeout = fn
+}
+
+// SetOnStateChange sets the callback for state changes.
+func (h *ChordHandler) SetOnStateChange(fn func(ChordState)) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.onStateChange = fn
+}
+
+// State returns the current chord state.
+func (h *ChordHandler) State() ChordState {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return h.state
+}
+
+// IsPending returns true if waiting for a chord key.
+func (h *ChordHandler) IsPending() bool {
+	return h.State() == ChordPending
+}
+
+// ChordResult represents the result of handling a key event.
+type ChordResult int
+
+const (
+	ChordResultForward ChordResult = iota // Forward key to PTY
+	ChordResultConsumed                    // Key consumed (entered pending state)
+	ChordResultAction                      // Action should be executed
+)
+
+// HandleKey processes a key event and returns what to do with it.
+// Returns:
+// - ChordResultForward: Forward the key to PTY
+// - ChordResultConsumed: Key consumed (entered pending state)
+// - ChordResultAction: Execute the returned action string
+func (h *ChordHandler) HandleKey(key tcell.Key, r rune, mod tcell.ModMask) (ChordResult, string) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+
+	switch h.state {
+	case ChordNormal:
+		return h.handleNormal(key, r, mod)
+	case ChordPending:
+		return h.handlePending(key, r, mod)
+	}
+
+	return ChordResultForward, ""
+}
+
+func (h *ChordHandler) handleNormal(key tcell.Key, r rune, mod tcell.ModMask) (ChordResult, string) {
+	// Check if this is the prefix key
+	if h.isPrefix(key, r, mod) {
+		h.state = ChordPending
+		h.startTimer()
+		h.notifyStateChange()
+		return ChordResultConsumed, ""
+	}
+
+	return ChordResultForward, ""
+}
+
+func (h *ChordHandler) handlePending(key tcell.Key, r rune, mod tcell.ModMask) (ChordResult, string) {
+	h.cancelTimer()
+
+	// Check if this is another prefix (double-prefix sends prefix to PTY)
+	if h.isPrefix(key, r, mod) {
+		h.state = ChordNormal
+		h.notifyStateChange()
+		// Return special action to forward the prefix key
+		return ChordResultAction, "forward_prefix"
+	}
+
+	// Check if we have a binding for this key
+	// Convert key to lowercase rune for lookup
+	lookupRune := r
+	if key == tcell.KeyRune && lookupRune >= 'A' && lookupRune <= 'Z' {
+		lookupRune = lookupRune - 'A' + 'a'
+	}
+
+	if action, ok := h.bindings[lookupRune]; ok {
+		h.state = ChordNormal
+		h.notifyStateChange()
+		return ChordResultAction, action.Action
+	}
+
+	// Unknown key after prefix - reset and forward both keys
+	h.state = ChordNormal
+	h.notifyStateChange()
+	return ChordResultAction, "forward_prefix_and_key"
+}
+
+func (h *ChordHandler) isPrefix(key tcell.Key, r rune, mod tcell.ModMask) bool {
+	// Normalize: clear shift modifier for letter comparison
+	normalizedMod := mod &^ tcell.ModShift
+
+	if h.prefixKey == tcell.KeyRune {
+		// Prefix is a rune with modifiers (e.g., Ctrl+G)
+		// tcell sends Ctrl+G as KeyCtrlG, so we need to handle both cases
+		if key == tcell.KeyRune && r == h.prefixRune && normalizedMod == h.prefixMod {
+			return true
+		}
+		// Also match KeyCtrlA-Z format
+		if key >= tcell.KeyCtrlA && key <= tcell.KeyCtrlZ {
+			expectedCtrlKey := tcell.KeyCtrlA + tcell.Key(h.prefixRune-'a')
+			if key == expectedCtrlKey {
+				return true
+			}
+		}
+	}
+
+	return key == h.prefixKey && normalizedMod == h.prefixMod
+}
+
+func (h *ChordHandler) startTimer() {
+	h.timer = time.AfterFunc(h.timeout, func() {
+		h.mu.Lock()
+		if h.state == ChordPending {
+			h.state = ChordNormal
+			callback := h.onTimeout
+			h.mu.Unlock()
+			if callback != nil {
+				callback()
+			}
+			h.notifyStateChange()
+		} else {
+			h.mu.Unlock()
+		}
+	})
+}
+
+func (h *ChordHandler) cancelTimer() {
+	if h.timer != nil {
+		h.timer.Stop()
+		h.timer = nil
+	}
+}
+
+func (h *ChordHandler) notifyStateChange() {
+	callback := h.onStateChange
+	state := h.state
+	if callback != nil {
+		go callback(state)
+	}
+}
+
+// Reset resets the chord handler to normal state.
+func (h *ChordHandler) Reset() {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.cancelTimer()
+	h.state = ChordNormal
+}
+
+// GetBindings returns all registered bindings.
+func (h *ChordHandler) GetBindings() []ChordAction {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	
+	result := make([]ChordAction, 0, len(h.bindings))
+	for _, action := range h.bindings {
+		result = append(result, action)
+	}
+	return result
+}
+
+// PrefixString returns a human-readable string for the prefix key.
+func (h *ChordHandler) PrefixString() string {
+	var prefix string
+	if h.prefixMod&tcell.ModCtrl != 0 {
+		prefix = "Ctrl+"
+	}
+	if h.prefixMod&tcell.ModAlt != 0 {
+		prefix += "Alt+"
+	}
+	if h.prefixKey == tcell.KeyRune {
+		prefix += string(h.prefixRune - 'a' + 'A')
+	}
+	return prefix
+}

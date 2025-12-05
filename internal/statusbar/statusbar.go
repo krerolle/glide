@@ -25,6 +25,7 @@ type StatusBar struct {
 	colors       Colors
 	useNerdFonts bool
 	screen       tcell.Screen
+	message      string // Temporary message to display (e.g., chord prefix indicator)
 }
 
 // Config holds status bar configuration.
@@ -71,6 +72,16 @@ func (sb *StatusBar) Position() Position {
 // SetPosition changes the status bar position.
 func (sb *StatusBar) SetPosition(pos Position) {
 	sb.position = pos
+}
+
+// SetMessage sets a temporary message to display in the status bar.
+func (sb *StatusBar) SetMessage(msg string) {
+	sb.message = msg
+}
+
+// ClearMessage clears the temporary message.
+func (sb *StatusBar) ClearMessage() {
+	sb.message = ""
 }
 
 // Height returns the height of the status bar (always 1).
@@ -125,6 +136,16 @@ func (sb *StatusBar) Render(width int, y int) {
 		if i < sb.tabManager.Count()-1 {
 			sb.screen.SetContent(x, y, '│', nil, sepStyle)
 			x++
+		}
+	}
+
+	// Draw message at the right side if present
+	if sb.message != "" {
+		msgStyle := sb.colors.StyleFor("session").Bold(true)
+		msgText := " " + sb.message + " "
+		startX := width - len(msgText)
+		if startX > x {
+			sb.drawText(startX, y, msgText, msgStyle)
 		}
 	}
 }

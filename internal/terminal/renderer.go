@@ -33,7 +33,8 @@ func (r *Renderer) Render(t *Terminal, x0, y0, x1, y1 int, showCursor bool) {
 			style := cell.Style
 
 			// Highlight if in selection
-			pos := Position{Row: row - t.ScrollOffset(), Col: col}
+			// Selection uses screen coordinates (row/col as displayed)
+			pos := Position{Row: row, Col: col}
 			if t.Selection().Contains(pos) {
 				style = style.Reverse(true)
 			}

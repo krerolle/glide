@@ -40,8 +40,16 @@ type TabKeybindingsConfig struct {
 	RenameTab string `yaml:"rename_tab"`
 }
 
+// ChordConfig holds chord-based keybinding settings.
+type ChordConfig struct {
+	Enabled bool   `yaml:"enabled"`
+	Prefix  string `yaml:"prefix"`
+	Timeout int    `yaml:"timeout_ms"`
+}
+
 // KeybindingsConfig holds keybinding mappings.
 type KeybindingsConfig struct {
+	Chord  ChordConfig          `yaml:"chord"`
 	Tabs   TabKeybindingsConfig `yaml:"tabs"`
 	Global map[string]string    `yaml:"global"`
 }

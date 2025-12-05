@@ -21,22 +21,22 @@ func Default() *Config {
 			AutoRestore: false,
 		},
 		Keybindings: KeybindingsConfig{
+			Chord: ChordConfig{
+				Enabled: true,
+				Prefix:  "ctrl+g",
+				Timeout: 500,
+			},
 			Tabs: TabKeybindingsConfig{
-				NewTab:    "ctrl+t",
-				CloseTab:  "ctrl+w",
-				NextTab:   "shift+right",
-				PrevTab:   "shift+left",
-				MoveLeft:  "ctrl+shift+left",
-				MoveRight: "ctrl+shift+right",
-				RenameTab: "ctrl+r",
+				NewTab:    "t",      // Ctrl+G, T
+				CloseTab:  "k",      // Ctrl+G, K
+				NextTab:   "shift+right", // Direct (no prefix)
+				PrevTab:   "shift+left",  // Direct (no prefix)
+				MoveLeft:  "h",      // Ctrl+G, H
+				MoveRight: "l",      // Ctrl+G, L
+				RenameTab: "r",      // Ctrl+G, R
 			},
 			Global: map[string]string{
-				"ctrl+shift+pageup":   "scroll_page_up",
-				"ctrl+shift+pagedown": "scroll_page_down",
-				"ctrl+shift+home":     "scroll_top",
-				"ctrl+shift+end":      "scroll_bottom",
-				"ctrl+shift+?":        "show_help",
-				"ctrl+shift+s":        "save_session",
+				"q": "quit", // Ctrl+G, Q
 			},
 		},
 		Colors: ColorsConfig{

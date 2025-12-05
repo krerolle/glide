@@ -5,14 +5,21 @@ import (
 	"io"
 	"os"
 	"os/exec"
+	"sync"
+	"syscall"
+	"time"
 
 	"github.com/creack/pty"
 )
 
 // PTY wraps a pseudo-terminal for shell interaction.
 type PTY struct {
-	cmd  *exec.Cmd
-	ptmx *os.File
+	cmd      *exec.Cmd
+	ptmx     *os.File
+	mu       sync.Mutex
+	exited   chan struct{}
+	exitCode int
+	closed   bool
 }
 
 // New creates a new PTY running the specified shell in the given directory.
@@ -27,17 +34,33 @@ func New(shell string, cwd string) (*PTY, error) {
 
 	cmd := exec.Command(shell)
 	cmd.Dir = cwd
-	cmd.Env = os.Environ()
+	cmd.Env = append(os.Environ(),
+		"TERM=xterm-256color",
+		"COLORTERM=truecolor",
+		"GLIDE=1",
+	)
+
+	// Set up process group for signal handling
+	cmd.SysProcAttr = &syscall.SysProcAttr{
+		Setpgid: true,
+	}
 
 	ptmx, err := pty.Start(cmd)
 	if err != nil {
 		return nil, fmt.Errorf("failed to start PTY: %w", err)
 	}
 
-	return &PTY{
-		cmd:  cmd,
-		ptmx: ptmx,
-	}, nil
+	p := &PTY{
+		cmd:      cmd,
+		ptmx:     ptmx,
+		exited:   make(chan struct{}),
+		exitCode: -1,
+	}
+
+	// Start goroutine to wait for process exit
+	go p.waitForExit()
+
+	return p, nil
 }
 
 // Read reads from the PTY.
@@ -50,15 +73,77 @@ func (p *PTY) Write(b []byte) (int, error) {
 	return p.ptmx.Write(b)
 }
 
+// waitForExit monitors the process and signals when it exits.
+func (p *PTY) waitForExit() {
+	if p.cmd == nil || p.cmd.Process == nil {
+		return
+	}
+
+	state, _ := p.cmd.Process.Wait()
+	p.mu.Lock()
+	if state != nil {
+		p.exitCode = state.ExitCode()
+	}
+	close(p.exited)
+	p.mu.Unlock()
+}
+
+// Wait blocks until the process exits.
+func (p *PTY) Wait() {
+	<-p.exited
+}
+
+// Exited returns a channel that is closed when the process exits.
+func (p *PTY) Exited() <-chan struct{} {
+	return p.exited
+}
+
+// ExitCode returns the process exit code, or -1 if not yet exited.
+func (p *PTY) ExitCode() int {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.exitCode
+}
+
 // Close terminates the shell process and closes the PTY.
 func (p *PTY) Close() error {
+	p.mu.Lock()
+	if p.closed {
+		p.mu.Unlock()
+		return nil
+	}
+	p.closed = true
+	p.mu.Unlock()
+
+	return p.GracefulClose()
+}
+
+// GracefulClose terminates the process gracefully: SIGHUP → SIGTERM → SIGKILL.
+func (p *PTY) GracefulClose() error {
 	var errs []error
 
 	if p.cmd != nil && p.cmd.Process != nil {
-		if err := p.cmd.Process.Kill(); err != nil {
-			errs = append(errs, fmt.Errorf("failed to kill process: %w", err))
+		// Try SIGHUP first (graceful)
+		_ = p.cmd.Process.Signal(syscall.SIGHUP)
+
+		// Wait a bit for graceful exit
+		select {
+		case <-p.exited:
+			// Process exited gracefully
+		case <-time.After(200 * time.Millisecond):
+			// Try SIGTERM
+			_ = p.cmd.Process.Signal(syscall.SIGTERM)
+
+			select {
+			case <-p.exited:
+				// Process exited
+			case <-time.After(300 * time.Millisecond):
+				// Force kill
+				if err := p.cmd.Process.Kill(); err != nil {
+					errs = append(errs, fmt.Errorf("failed to kill process: %w", err))
+				}
+			}
 		}
-		_, _ = p.cmd.Process.Wait()
 	}
 
 	if p.ptmx != nil {

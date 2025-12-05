@@ -98,40 +98,81 @@ func (t *Terminal) Write(data []byte) (int, error) {
 }
 
 // GetCell returns the cell at the given screen position.
+// Uses the same scroll logic as GetLine.
 func (t *Terminal) GetCell(col, row int) Cell {
 	t.mu.RLock()
 	defer t.mu.RUnlock()
 
-	// Adjust for scroll offset
-	actualRow := row + t.scrollOffset
+	scrollbackCount := t.scrollback.Count()
 
-	// If viewing scrollback
-	if actualRow < 0 {
-		scrollbackIdx := t.scrollback.Count() + actualRow
+	if t.scrollOffset == 0 {
+		// Not scrolled: show current screen buffer
+		return t.screen.GetCell(col, row)
+	}
+
+	// When scrolled: we show a mix of scrollback and screen buffer
+	linesToShowFromScrollback := t.scrollOffset
+	if linesToShowFromScrollback > scrollbackCount {
+		linesToShowFromScrollback = scrollbackCount
+	}
+
+	if row < linesToShowFromScrollback {
+		// This row should show scrollback content
+		scrollbackIdx := scrollbackCount - t.scrollOffset + row
+		if scrollbackIdx < 0 || scrollbackIdx >= scrollbackCount {
+			return EmptyCell()
+		}
 		if line := t.scrollback.Get(scrollbackIdx); line != nil {
 			return line.GetCell(col)
 		}
 		return EmptyCell()
 	}
 
-	return t.screen.GetCell(col, actualRow)
+	// This row shows screen buffer content
+	screenRow := row - linesToShowFromScrollback
+	return t.screen.GetCell(col, screenRow)
 }
 
 // GetLine returns the line at the given screen row.
+// When scrollOffset > 0, we're looking into scrollback history.
+// scrollOffset represents how many lines we've scrolled up into scrollback.
 func (t *Terminal) GetLine(row int) *Line {
 	t.mu.RLock()
 	defer t.mu.RUnlock()
 
-	// Adjust for scroll offset
-	actualRow := row + t.scrollOffset
+	scrollbackCount := t.scrollback.Count()
 
-	// If viewing scrollback
-	if actualRow < 0 {
-		scrollbackIdx := t.scrollback.Count() + actualRow
+	if t.scrollOffset == 0 {
+		// Not scrolled: show current screen buffer
+		return t.screen.GetLine(row)
+	}
+
+	// When scrolled: we show a mix of scrollback and screen buffer
+	// scrollOffset lines from scrollback, then screen buffer
+
+	// Calculate how many scrollback lines to show at the top
+	linesToShowFromScrollback := t.scrollOffset
+	if linesToShowFromScrollback > scrollbackCount {
+		linesToShowFromScrollback = scrollbackCount
+	}
+
+	if row < linesToShowFromScrollback {
+		// This row should show scrollback content
+		// Start from (scrollbackCount - scrollOffset) and go forward
+		scrollbackIdx := scrollbackCount - t.scrollOffset + row
+		if scrollbackIdx < 0 {
+			scrollbackIdx = 0
+		}
+		if scrollbackIdx >= scrollbackCount {
+			return nil
+		}
 		return t.scrollback.Get(scrollbackIdx)
 	}
 
-	return t.screen.GetLine(actualRow)
+	// This row shows screen buffer content
+	// Adjust: row in screen = row - linesToShowFromScrollback
+	screenRow := row - linesToShowFromScrollback
+	return t.screen.GetLine(screenRow)
 }
 
 // Cursor returns the cursor position.
