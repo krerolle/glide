@@ -15,13 +15,9 @@ func TestDefault(t *testing.T) {
 	cfg := Default()
 
 	assert.Equal(t, 10000, cfg.General.ScrollbackLines)
-	assert.Equal(t, 5, cfg.General.ScrollOffMargin)
-	assert.Equal(t, 10, cfg.General.ScrollHeight)
-	assert.True(t, cfg.General.ConfirmOnExit)
 	assert.NotEmpty(t, cfg.General.Shell)
 	assert.Equal(t, "auto", cfg.General.ColorMode)
 	assert.Equal(t, "default", cfg.Presets.Active)
-	assert.Equal(t, "green", cfg.Colors.FocusedBorder)
 }
 
 func TestValidate_ValidConfig(t *testing.T) {
@@ -39,15 +35,6 @@ func TestValidate_InvalidScrollbackLines(t *testing.T) {
 	assert.Contains(t, err.Error(), "scrollback_lines")
 }
 
-func TestValidate_InvalidScrollOffMargin(t *testing.T) {
-	cfg := Default()
-	cfg.General.ScrollOffMargin = -1
-
-	err := Validate(cfg)
-	assert.Error(t, err)
-	assert.Contains(t, err.Error(), "scroll_off_margin")
-}
-
 func TestValidate_InvalidColorMode(t *testing.T) {
 	cfg := Default()
 	cfg.General.ColorMode = "invalid"
@@ -59,16 +46,16 @@ func TestValidate_InvalidColorMode(t *testing.T) {
 
 func TestValidate_InvalidColor(t *testing.T) {
 	cfg := Default()
-	cfg.Colors.FocusedBorder = "invalid_color"
+	cfg.Colors.Selection = "invalid_color"
 
 	err := Validate(cfg)
 	assert.Error(t, err)
-	assert.Contains(t, err.Error(), "focused_border")
+	assert.Contains(t, err.Error(), "selection")
 }
 
 func TestValidate_ValidHexColor(t *testing.T) {
 	cfg := Default()
-	cfg.Colors.FocusedBorder = "#00FF00"
+	cfg.Colors.Selection = "#00FF00"
 
 	err := Validate(cfg)
 	assert.NoError(t, err)
@@ -98,10 +85,9 @@ func TestLoader_LoadFrom_ValidYAML(t *testing.T) {
 	yamlContent := `
 general:
   scrollback_lines: 20000
-  scroll_off_margin: 10
   color_mode: "256"
 colors:
-  focused_border: "blue"
+  selection: "blue"
 presets:
   active: "default"
 `
@@ -113,9 +99,8 @@ presets:
 
 	require.NoError(t, err)
 	assert.Equal(t, 20000, cfg.General.ScrollbackLines)
-	assert.Equal(t, 10, cfg.General.ScrollOffMargin)
 	assert.Equal(t, "256", cfg.General.ColorMode)
-	assert.Equal(t, "blue", cfg.Colors.FocusedBorder)
+	assert.Equal(t, "blue", cfg.Colors.Selection)
 }
 
 func TestLoader_LoadFrom_InvalidYAML(t *testing.T) {

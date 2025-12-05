@@ -124,14 +124,14 @@ func TestRegistry_RegisterAndLookup(t *testing.T) {
 
 	binding := Binding{
 		Key:    Key{Rune: 'a', Key: tcell.KeyRune},
-		Mode:   ModeNormal,
+		Mode:   ModeGlobal,
 		Action: "test_action",
 	}
 
 	err := reg.Register(binding)
 	require.NoError(t, err)
 
-	action, found := reg.Lookup(binding.Key, ModeNormal)
+	action, found := reg.Lookup(binding.Key, ModeGlobal)
 	assert.True(t, found)
 	assert.Equal(t, "test_action", action)
 }
@@ -140,65 +140,18 @@ func TestRegistry_LookupNotFound(t *testing.T) {
 	reg := NewRegistry()
 
 	key := Key{Rune: 'x', Key: tcell.KeyRune}
-	_, found := reg.Lookup(key, ModeNormal)
+	_, found := reg.Lookup(key, ModeGlobal)
 	assert.False(t, found)
-}
-
-func TestRegistry_GlobalFallback(t *testing.T) {
-	reg := NewRegistry()
-
-	globalBinding := Binding{
-		Key:    Key{Rune: 'q', Key: tcell.KeyRune},
-		Mode:   ModeGlobal,
-		Action: "quit",
-	}
-
-	err := reg.Register(globalBinding)
-	require.NoError(t, err)
-
-	action, found := reg.Lookup(globalBinding.Key, ModeNormal)
-	assert.True(t, found)
-	assert.Equal(t, "quit", action)
-
-	action, found = reg.Lookup(globalBinding.Key, ModeCopy)
-	assert.True(t, found)
-	assert.Equal(t, "quit", action)
-}
-
-func TestRegistry_ModeOverridesGlobal(t *testing.T) {
-	reg := NewRegistry()
-
-	globalBinding := Binding{
-		Key:    Key{Rune: 'q', Key: tcell.KeyRune},
-		Mode:   ModeGlobal,
-		Action: "global_quit",
-	}
-	modeBinding := Binding{
-		Key:    Key{Rune: 'q', Key: tcell.KeyRune},
-		Mode:   ModeCopy,
-		Action: "exit_copy_mode",
-	}
-
-	require.NoError(t, reg.Register(globalBinding))
-	require.NoError(t, reg.Register(modeBinding))
-
-	action, found := reg.Lookup(modeBinding.Key, ModeCopy)
-	assert.True(t, found)
-	assert.Equal(t, "exit_copy_mode", action)
-
-	action, found = reg.Lookup(globalBinding.Key, ModeNormal)
-	assert.True(t, found)
-	assert.Equal(t, "global_quit", action)
 }
 
 func TestRegistry_RegisterFromString(t *testing.T) {
 	reg := NewRegistry()
 
-	err := reg.RegisterFromString("ctrl+a", ModeNormal, "test_action", "Test description")
+	err := reg.RegisterFromString("ctrl+a", ModeGlobal, "test_action", "Test description")
 	require.NoError(t, err)
 
 	key := Key{Rune: 'a', Key: tcell.KeyRune, Modifiers: tcell.ModCtrl}
-	action, found := reg.Lookup(key, ModeNormal)
+	action, found := reg.Lookup(key, ModeGlobal)
 	assert.True(t, found)
 	assert.Equal(t, "test_action", action)
 }
@@ -208,26 +161,26 @@ func TestRegistry_Unregister(t *testing.T) {
 
 	binding := Binding{
 		Key:    Key{Rune: 'a', Key: tcell.KeyRune},
-		Mode:   ModeNormal,
+		Mode:   ModeGlobal,
 		Action: "test_action",
 	}
 
 	require.NoError(t, reg.Register(binding))
 
-	_, found := reg.Lookup(binding.Key, ModeNormal)
+	_, found := reg.Lookup(binding.Key, ModeGlobal)
 	assert.True(t, found)
 
-	require.NoError(t, reg.Unregister(binding.Key, ModeNormal))
+	require.NoError(t, reg.Unregister(binding.Key, ModeGlobal))
 
-	_, found = reg.Lookup(binding.Key, ModeNormal)
+	_, found = reg.Lookup(binding.Key, ModeGlobal)
 	assert.False(t, found)
 }
 
 func TestRegistry_GetAll(t *testing.T) {
 	reg := NewRegistry()
 
-	require.NoError(t, reg.RegisterFromString("a", ModeNormal, "action_a", ""))
-	require.NoError(t, reg.RegisterFromString("b", ModeCopy, "action_b", ""))
+	require.NoError(t, reg.RegisterFromString("a", ModeGlobal, "action_a", ""))
+	require.NoError(t, reg.RegisterFromString("b", ModeGlobal, "action_b", ""))
 
 	all := reg.GetAll()
 	assert.Len(t, all, 2)
@@ -236,22 +189,19 @@ func TestRegistry_GetAll(t *testing.T) {
 func TestRegistry_GetByMode(t *testing.T) {
 	reg := NewRegistry()
 
-	require.NoError(t, reg.RegisterFromString("a", ModeNormal, "action_a", ""))
-	require.NoError(t, reg.RegisterFromString("b", ModeNormal, "action_b", ""))
-	require.NoError(t, reg.RegisterFromString("c", ModeCopy, "action_c", ""))
+	require.NoError(t, reg.RegisterFromString("a", ModeGlobal, "action_a", ""))
+	require.NoError(t, reg.RegisterFromString("b", ModeGlobal, "action_b", ""))
+	require.NoError(t, reg.RegisterFromString("c", ModeGlobal, "action_c", ""))
 
-	normalBindings := reg.GetByMode(ModeNormal)
-	assert.Len(t, normalBindings, 2)
-
-	copyBindings := reg.GetByMode(ModeCopy)
-	assert.Len(t, copyBindings, 1)
+	globalBindings := reg.GetByMode(ModeGlobal)
+	assert.Len(t, globalBindings, 3)
 }
 
 func TestRegistry_Clear(t *testing.T) {
 	reg := NewRegistry()
 
-	require.NoError(t, reg.RegisterFromString("a", ModeNormal, "action_a", ""))
-	require.NoError(t, reg.RegisterFromString("b", ModeCopy, "action_b", ""))
+	require.NoError(t, reg.RegisterFromString("a", ModeGlobal, "action_a", ""))
+	require.NoError(t, reg.RegisterFromString("b", ModeGlobal, "action_b", ""))
 
 	reg.Clear()
 
@@ -276,9 +226,6 @@ func TestRegistry_LoadPreset_Unknown(t *testing.T) {
 }
 
 func TestMode_String(t *testing.T) {
-	assert.Equal(t, "normal", ModeNormal.String())
-	assert.Equal(t, "copy", ModeCopy.String())
-	assert.Equal(t, "resize", ModeResize.String())
 	assert.Equal(t, "global", ModeGlobal.String())
 }
 
