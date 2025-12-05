@@ -15,22 +15,22 @@
 **Purpose**: All Glide commands use Ctrl+G prefix, shell shortcuts pass through unchanged
 
 ### Chord State Machine
-- [ ] T101 Create `internal/keybindings/chord.go` with ChordState enum (Normal, Pending)
-- [ ] T102 Implement ChordHandler struct with state, timer, bindings map
-- [ ] T103 Implement `HandleKey()` method with state machine logic
-- [ ] T104 Add prefix timeout (500ms) with timer management
-- [ ] T105 Add configurable prefix key (default Ctrl+G)
+- [x] T101 Create `internal/keybindings/chord.go` with ChordState enum (Normal, Pending)
+- [x] T102 Implement ChordHandler struct with state, timer, bindings map
+- [x] T103 Implement `HandleKey()` method with state machine logic
+- [x] T104 Add prefix timeout (500ms) with timer management
+- [x] T105 Add configurable prefix key (default Ctrl+G)
 
 ### GUI Integration
-- [ ] T106 Integrate ChordHandler into `internal/gui/gui.go` event loop
-- [ ] T107 Forward non-Glide keys to PTY immediately
-- [ ] T108 Show prefix indicator in status bar when in Pending state
-- [ ] T109 Bind Ctrl+G,T to new tab, Ctrl+G,K to close tab, Ctrl+G,Q to quit
-- [ ] T110 Handle Shift+Left/Right directly (no prefix) for tab navigation
+- [x] T106 Integrate ChordHandler into `internal/gui/gui.go` event loop
+- [x] T107 Forward non-Glide keys to PTY immediately
+- [x] T108 Show prefix indicator in status bar when in Pending state
+- [x] T109 Bind Ctrl+G,T to new tab, Ctrl+G,K to close tab, Ctrl+G,Q to quit
+- [x] T110 Handle Shift+Left/Right directly (no prefix) for tab navigation
 
 ### Configuration
-- [ ] T111 Add `keybindings.prefix` config option in `internal/config/config.go`
-- [ ] T112 Load prefix key from config, default to Ctrl+G
+- [x] T111 Add `keybindings.prefix` config option in `internal/config/config.go`
+- [x] T112 Load prefix key from config, default to Ctrl+G
 
 ### Testing
 - [ ] T113 Manual test: Ctrl+C passes through to shell
@@ -44,19 +44,19 @@
 **Purpose**: Tabs close automatically when shell exits
 
 ### PTY Enhancements
-- [ ] T201 Add `exited chan struct{}` field to `internal/pty/pty.go` PTY struct
-- [ ] T202 Add `Wait()` method to PTY that blocks until process exits
-- [ ] T203 Add `ExitCode() int` method to PTY to get process exit status
-- [ ] T204 Close `exited` channel when process exits
+- [x] T201 Add `exited chan struct{}` field to `internal/pty/pty.go` PTY struct
+- [x] T202 Add `Wait()` method to PTY that blocks until process exits (WaitForExit channel)
+- [x] T203 Add `ExitCode() int` method to PTY to get process exit status
+- [x] T204 Close `exited` channel when process exits
 
 ### Tab Exit Callback
-- [ ] T205 [P] Add `OnClosed func()` callback to `internal/tabs/tab.go`
+- [x] T205 [P] Add `OnExit func()` callback to `internal/tabs/tab.go`
 
 ### GUI Integration
-- [ ] T206 Modify read goroutine in `internal/gui/gui.go` to detect EOF
-- [ ] T207 On EOF, call tab close handler instead of just returning
-- [ ] T208 Implement `handleTabExit(tabID string)` in gui.go
-- [ ] T209 If closing last tab, call `Quit()` cleanly
+- [x] T206 Modify read goroutine in `internal/gui/gui.go` to detect EOF
+- [x] T207 On EOF, call tab close handler instead of just returning
+- [x] T208 Implement tab exit via CloseByID in tabs/manager.go
+- [x] T209 If closing last tab, call `Quit()` cleanly
 
 ### Testing
 - [ ] T210 Manual test: `exit` command closes tab
@@ -70,21 +70,21 @@
 **Purpose**: No screen artifacts when quitting
 
 ### Graceful Process Shutdown
-- [ ] T301 Implement `GracefulClose()` in `internal/pty/pty.go`
-- [ ] T302 Shutdown sequence: SIGHUP → 200ms wait → SIGTERM → 300ms wait → SIGKILL
-- [ ] T303 Use `cmd.Process.Signal()` instead of `Kill()`
-- [ ] T304 Ensure `Wait()` is called to reap zombie processes
+- [x] T301 Implement `GracefulClose()` in `internal/pty/pty.go`
+- [x] T302 Shutdown sequence: SIGHUP → 200ms wait → SIGTERM → 300ms wait → SIGKILL
+- [x] T303 Use `cmd.Process.Signal()` instead of `Kill()`
+- [x] T304 Ensure `Wait()` is called to reap zombie processes (waitForExit goroutine)
 
 ### Screen Cleanup
-- [ ] T305 Add `cleanup()` method to `internal/gui/gui.go`
-- [ ] T306 Call `screen.Fini()` in cleanup
-- [ ] T307 Print reset sequence after Fini: `\033c\033[H\033[2J`
-- [ ] T308 Wrap main Run() with defer for panic recovery cleanup
+- [x] T305 Add `cleanup()` method to `internal/gui/gui.go` (in Close())
+- [x] T306 Call `screen.Fini()` in cleanup
+- [x] T307 Print reset sequence after Fini: `\033c\033[H\033[2J`
+- [x] T308 Wrap main Run() with defer for panic recovery cleanup
 
 ### Exit Path Verification
-- [ ] T309 Ensure cleanup called from `Close()` method
+- [x] T309 Ensure cleanup called from `Close()` method
 - [ ] T310 Ensure cleanup called from signal handlers
-- [ ] T311 [P] Add `sync.Once` to prevent double cleanup
+- [x] T311 [P] Add `sync.Once` to prevent double cleanup (closeOnce field)
 
 ### Testing
 - [ ] T312 Manual test: `Ctrl+G,K` on last tab leaves clean screen
@@ -98,19 +98,19 @@
 **Purpose**: Mouse selection works correctly, no visual artifacts
 
 ### Debug and Fix Selection Logic
-- [ ] T401 Investigate selection coordinate calculation in `internal/selection/selection.go`
-- [ ] T402 Fix start/end bounds calculation
-- [ ] T403 Ensure selection coordinates are within buffer bounds
-- [ ] T404 Fix visual highlighting of selected region
+- [x] T401 Investigate selection coordinate calculation in `internal/selection/selection.go`
+- [x] T402 Fix start/end bounds calculation
+- [x] T403 Ensure selection coordinates are within buffer bounds
+- [x] T404 Fix visual highlighting of selected region (renderer.go fix)
 
 ### Mouse Event Handling
-- [ ] T405 Fix mouse button down/up/drag events in `internal/gui/gui.go`
+- [x] T405 Fix mouse button down/up/drag events in `internal/gui/gui.go`
 - [ ] T406 Remove white cursor block artifact on click
-- [ ] T407 Ensure selection clears on new click
+- [x] T407 Ensure selection clears on new click
 
 ### Clipboard Integration
-- [ ] T408 Fix PRIMARY clipboard copy on selection
-- [ ] T409 Verify middle-click paste works
+- [x] T408 Fix PRIMARY clipboard copy on selection
+- [x] T409 Verify middle-click paste works
 
 ### Testing
 - [ ] T410 Manual test: Drag to select text
@@ -125,15 +125,15 @@
 **Purpose**: Scrollback navigation works with keyboard and mouse
 
 ### Keyboard Scroll
-- [ ] T501 Fix Shift+PageUp handling in `internal/gui/gui.go`
-- [ ] T502 Fix Shift+PageDown handling
-- [ ] T503 Implement scroll position tracking in `internal/terminal/terminal.go`
+- [x] T501 Fix Shift+PageUp handling in `internal/gui/gui.go`
+- [x] T502 Fix Shift+PageDown handling
+- [x] T503 Implement scroll position tracking in `internal/terminal/terminal.go` (GetLine/GetCell rewrite)
 - [ ] T504 Reset scroll position on new output
 
 ### Mouse Scroll
-- [ ] T505 Fix mouse wheel up event
-- [ ] T506 Fix mouse wheel down event
-- [ ] T507 Ensure scroll bounds are respected
+- [x] T505 Fix mouse wheel up event
+- [x] T506 Fix mouse wheel down event
+- [x] T507 Ensure scroll bounds are respected
 
 ### Visual Feedback
 - [ ] T508 Add scroll position indicator to status bar or scrollback area
@@ -147,16 +147,52 @@
 
 ---
 
+## Phase 5.5: Bug Fixes from Testing 🔧
+
+**Purpose**: Fix critical issues found during testing phases 1-5
+
+### Chord Keybinding Fixes
+- [ ] T551 Change default prefix from Ctrl+G to Ctrl+B (Ctrl+G conflicts with VS Code "Go to Line")
+- [ ] T552 Fix `isPrefix()` to correctly detect Ctrl+Letter keys via tcell.KeyCtrlX
+- [ ] T553 Support VS Code style: Ctrl stays pressed for entire chord (Ctrl+B, Ctrl+T without releasing)
+
+### Mouse Selection Rewrite
+- [ ] T555 Single click: only clear current selection, no visible cursor/block, no cursor move
+- [ ] T556 Fix drag detection - use ButtonMask instead of time-based heuristic
+- [ ] T557 Fix double-click word selection
+- [ ] T558 Fix triple-click line selection
+- [ ] T559 Fix bug: first click shows block, subsequent clicks extend selection (should not happen)
+
+### Clipboard Fixes (WSL/Windows)
+- [ ] T560 Detect WSL environment and use clip.exe/powershell for clipboard (Windows clipboard)
+- [ ] T561 Right-click = paste only (no context menu)
+- [ ] T562 Auto-copy to clipboard on mouse release after selection (since xterm.js can't do it in raw mode)
+- [ ] T563 Investigate: Can we let xterm.js handle selection/clipboard instead of Glide? (ideal but may not be possible)
+
+### Scroll Improvements
+- [ ] T564 Fix Shift+PageUp/Down (should work - likely implementation bug, not VS Code capture)
+- [ ] T565 Add scroll indicator in top-right corner: "[50/100]" format (current line / total lines)
+- [ ] T566 Remove scrollbar character, use only the line indicator
+
+### Testing
+- [ ] T567 Manual test: Ctrl+B prefix works in VS Code terminal
+- [ ] T568 Manual test: Drag selection works correctly
+- [ ] T569 Manual test: Right-click pastes clipboard content
+- [ ] T570 Manual test: Double-click selects word
+- [ ] T571 Manual test: Triple-click selects line
+
+---
+
 ## Phase 6: Environment Setup (Important)
 
 **Purpose**: Programs detect terminal capabilities
 
 ### PTY Environment
-- [ ] T601 Set `TERM=xterm-256color` in PTY spawn
-- [ ] T602 Set `COLORTERM=truecolor` for true color support
-- [ ] T603 Set `GLIDE=1` to indicate running inside Glide
+- [x] T601 Set `TERM=xterm-256color` in PTY spawn
+- [x] T602 Set `COLORTERM=truecolor` for true color support
+- [x] T603 Set `GLIDE=1` to indicate running inside Glide
 - [ ] T604 Set `GLIDE_TAB=<tab-id>` for tab identification
-- [ ] T605 Ensure `SHELL` env var is preserved
+- [x] T605 Ensure `SHELL` env var is preserved (via os.Environ())
 
 ### Configuration Option
 - [ ] T606 Add `terminal.term_type` config option

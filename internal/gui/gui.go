@@ -37,8 +37,11 @@ type Gui struct {
 	renderer  *terminal.Renderer
 
 	// Mouse state for selection
-	lastClickTime time.Time
-	clickCount    int
+	lastClickTime  time.Time
+	clickCount     int
+	mousePressed   bool              // Track if mouse button is currently pressed
+	lastMousePos   terminal.Position // Track last mouse position for drag detection
+	selectionStart terminal.Position // Starting point of selection
 
 	// Cleanup synchronization
 	cleanupOnce sync.Once
@@ -522,40 +525,73 @@ func (g *Gui) handleMouseEvent(ev *tcell.EventMouse) {
 		return
 	}
 
-	switch {
-	case buttons&tcell.WheelUp != 0:
+	pos := terminal.Position{Row: termRow, Col: x}
+
+	// Handle wheel events
+	if buttons&tcell.WheelUp != 0 {
 		term.ScrollUp(3)
 		g.Refresh()
-	case buttons&tcell.WheelDown != 0:
+		return
+	}
+	if buttons&tcell.WheelDown != 0 {
 		term.ScrollDown(3)
 		g.Refresh()
-	case buttons&tcell.Button2 != 0:
-		// Middle-click - paste from PRIMARY
+		return
+	}
+
+	// Handle right-click - paste from clipboard
+	if buttons&tcell.Button3 != 0 {
+		if text, err := g.clipboard.Paste(); err == nil && text != "" {
+			tab.Write([]byte(text))
+		}
+		g.Refresh()
+		return
+	}
+
+	// Handle middle-click - paste from PRIMARY (keep for compatibility)
+	if buttons&tcell.Button2 != 0 {
 		if text, err := g.clipboard.PastePrimary(); err == nil && text != "" {
 			tab.Write([]byte(text))
 		}
 		g.Refresh()
-	case buttons&tcell.Button1 != 0:
-		// Check if this is a drag (mouse move with button held)
-		if g.clickCount > 0 && time.Since(g.lastClickTime) > 50*time.Millisecond {
-			// This is a drag - extend selection
-			pos := terminal.Position{Row: termRow, Col: x}
-			term.Selection().OnMouseDrag(pos)
-			g.Refresh()
-		} else {
+		return
+	}
+
+	// Handle left button events
+	if buttons&tcell.Button1 != 0 {
+		if !g.mousePressed {
+			// Mouse just pressed - this is a click
+			g.mousePressed = true
+			g.lastMousePos = pos
+			g.selectionStart = pos
 			g.handleMouseClick(x, termRow, term)
+		} else {
+			// Mouse already pressed and now moved - this is a drag
+			if pos != g.lastMousePos {
+				g.lastMousePos = pos
+				term.Selection().OnMouseDrag(pos)
+				g.Refresh()
+			}
 		}
-	case buttons == tcell.ButtonNone:
-		// Mouse up - finalize selection and copy
+		return
+	}
+
+	// No buttons pressed - mouse released or just moving
+	if g.mousePressed {
+		// Mouse was pressed and now released
+		g.mousePressed = false
 		sel := term.Selection()
 		if sel.IsActive() {
 			text := sel.GetSelectedText(func(row int) *terminal.Line {
 				return term.GetLine(row)
 			}, g.config.General.ScrollbackLines)
 			if text != "" {
+				// Copy to both clipboard and primary selection
+				g.clipboard.Copy(text)
 				g.clipboard.CopyPrimary(text)
 			}
 		}
+		g.Refresh()
 	}
 }
 
@@ -563,16 +599,19 @@ func (g *Gui) handleMouseClick(x, row int, term *terminal.Terminal) {
 	now := time.Now()
 	pos := terminal.Position{Row: row, Col: x}
 
-	// Detect double/triple click
-	if now.Sub(g.lastClickTime) < 400*time.Millisecond {
+	sel := term.Selection()
+	width, _ := term.Size()
+
+	// Detect double/triple click (within 400ms of last click, at same position)
+	samePosition := (g.lastMousePos.Row == row && abs(g.lastMousePos.Col-x) <= 1)
+	if now.Sub(g.lastClickTime) < 400*time.Millisecond && samePosition {
 		g.clickCount++
 	} else {
 		g.clickCount = 1
+		// Clear previous selection on new single click
+		sel.Clear()
 	}
 	g.lastClickTime = now
-
-	sel := term.Selection()
-	width, _ := term.Size()
 
 	switch g.clickCount {
 	case 1:
@@ -587,6 +626,14 @@ func (g *Gui) handleMouseClick(x, row int, term *terminal.Terminal) {
 	}
 
 	g.Refresh()
+}
+
+// abs returns the absolute value of an integer
+func abs(n int) int {
+	if n < 0 {
+		return -n
+	}
+	return n
 }
 
 func (g *Gui) handleResize(ev *tcell.EventResize) {

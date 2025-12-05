@@ -23,17 +23,17 @@ func Default() *Config {
 		Keybindings: KeybindingsConfig{
 			Chord: ChordConfig{
 				Enabled: true,
-				Prefix:  "ctrl+g",
+				Prefix:  "ctrl+b",
 				Timeout: 500,
 			},
 			Tabs: TabKeybindingsConfig{
-				NewTab:    "t",      // Ctrl+G, T
-				CloseTab:  "k",      // Ctrl+G, K
+				NewTab:    "t",           // Ctrl+G, T
+				CloseTab:  "k",           // Ctrl+G, K
 				NextTab:   "shift+right", // Direct (no prefix)
 				PrevTab:   "shift+left",  // Direct (no prefix)
-				MoveLeft:  "h",      // Ctrl+G, H
-				MoveRight: "l",      // Ctrl+G, L
-				RenameTab: "r",      // Ctrl+G, R
+				MoveLeft:  "h",           // Ctrl+G, H
+				MoveRight: "l",           // Ctrl+G, L
+				RenameTab: "r",           // Ctrl+G, R
 			},
 			Global: map[string]string{
 				"q": "quit", // Ctrl+G, Q

@@ -36,7 +36,7 @@ type ChordHandler struct {
 
 	bindings map[rune]ChordAction
 
-	onTimeout    func()
+	onTimeout     func()
 	onStateChange func(ChordState)
 }
 
@@ -111,7 +111,7 @@ func (h *ChordHandler) IsPending() bool {
 type ChordResult int
 
 const (
-	ChordResultForward ChordResult = iota // Forward key to PTY
+	ChordResultForward  ChordResult = iota // Forward key to PTY
 	ChordResultConsumed                    // Key consumed (entered pending state)
 	ChordResultAction                      // Action should be executed
 )
@@ -178,25 +178,36 @@ func (h *ChordHandler) handlePending(key tcell.Key, r rune, mod tcell.ModMask) (
 }
 
 func (h *ChordHandler) isPrefix(key tcell.Key, r rune, mod tcell.ModMask) bool {
-	// Normalize: clear shift modifier for letter comparison
-	normalizedMod := mod &^ tcell.ModShift
+	// tcell sends Ctrl+Letter as KeyCtrlA-KeyCtrlZ, not as KeyRune with ModCtrl
+	// So for Ctrl+B prefix, we expect key=KeyCtrlB
 
-	if h.prefixKey == tcell.KeyRune {
-		// Prefix is a rune with modifiers (e.g., Ctrl+G)
-		// tcell sends Ctrl+G as KeyCtrlG, so we need to handle both cases
-		if key == tcell.KeyRune && r == h.prefixRune && normalizedMod == h.prefixMod {
-			return true
+	if h.prefixKey == tcell.KeyRune && h.prefixMod == tcell.ModCtrl {
+		// We're looking for Ctrl+<letter>
+		// tcell represents this as KeyCtrlA + (letter - 'a')
+		if h.prefixRune >= 'a' && h.prefixRune <= 'z' {
+			expectedKey := tcell.KeyCtrlA + tcell.Key(h.prefixRune-'a')
+			if key == expectedKey {
+				return true
+			}
 		}
-		// Also match KeyCtrlA-Z format
-		if key >= tcell.KeyCtrlA && key <= tcell.KeyCtrlZ {
-			expectedCtrlKey := tcell.KeyCtrlA + tcell.Key(h.prefixRune-'a')
-			if key == expectedCtrlKey {
+		// Also check uppercase
+		if h.prefixRune >= 'A' && h.prefixRune <= 'Z' {
+			expectedKey := tcell.KeyCtrlA + tcell.Key(h.prefixRune-'A')
+			if key == expectedKey {
 				return true
 			}
 		}
 	}
 
-	return key == h.prefixKey && normalizedMod == h.prefixMod
+	// For non-Ctrl prefixes, check directly
+	if key == h.prefixKey && mod == h.prefixMod {
+		if h.prefixKey == tcell.KeyRune {
+			return r == h.prefixRune
+		}
+		return true
+	}
+
+	return false
 }
 
 func (h *ChordHandler) startTimer() {
@@ -243,7 +254,7 @@ func (h *ChordHandler) Reset() {
 func (h *ChordHandler) GetBindings() []ChordAction {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	
+
 	result := make([]ChordAction, 0, len(h.bindings))
 	for _, action := range h.bindings {
 		result = append(result, action)
