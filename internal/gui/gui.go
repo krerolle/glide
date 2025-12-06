@@ -68,10 +68,6 @@ type Gui struct {
 	lastMousePos   terminal.Position // Track last mouse position for drag detection
 	selectionStart terminal.Position // Starting point of selection
 
-	// Paste debounce
-	pasteMu       sync.Mutex
-	lastPasteTime time.Time
-
 	// Cleanup synchronization
 	cleanupOnce sync.Once
 
@@ -645,59 +641,11 @@ func (g *Gui) handleMouseEvent(ev *tcell.EventMouse) {
 		return
 	}
 
-	// Handle right-click - paste from clipboard (debounced to prevent multiple pastes)
-	if buttons&tcell.Button3 != 0 {
-		g.pasteMu.Lock()
-		elapsed := time.Since(g.lastPasteTime)
-		debugLog("  -> Button3 pressed, elapsed since last paste=%v", elapsed)
-		// Debounce: ignore if last paste was less than 500ms ago
-		if elapsed < 500*time.Millisecond {
-			debugLog("  -> Ignoring (debounced)")
-			g.pasteMu.Unlock()
-			return
-		}
-		g.lastPasteTime = time.Now()
-		g.pasteMu.Unlock()
+	// Right-click (Button3) is NOT handled here - let the parent terminal (VS Code)
+	// handle it for paste operations. Configure VS Code to paste on right-click.
 
-		// Check bracketed paste mode before goroutine to capture terminal state
-		bracketedPaste := term.BracketedPasteMode()
-
-		debugLog("  -> Starting paste goroutine (bracketed=%v)", bracketedPaste)
-		// Run paste in goroutine to avoid blocking UI (powershell is slow)
-		go func() {
-			debugLog("  -> Paste goroutine: calling clipboard.Paste()")
-			if text, err := g.clipboard.Paste(); err == nil && text != "" {
-				debugLog("  -> Paste goroutine: got text len=%d", len(text))
-				// If bracketed paste mode is enabled, wrap content
-				if bracketedPaste {
-					// ESC [200~ ... ESC [201~
-					tab.Write([]byte("\x1b[200~"))
-					tab.Write([]byte(text))
-					tab.Write([]byte("\x1b[201~"))
-				} else {
-					tab.Write([]byte(text))
-				}
-			}
-			g.Refresh()
-		}()
-		return
-	}
-
-	// Handle middle-click - paste from PRIMARY (keep for compatibility)
-	if buttons&tcell.Button2 != 0 {
-		if text, err := g.clipboard.PastePrimary(); err == nil && text != "" {
-			// If bracketed paste mode is enabled, wrap content
-			if term.BracketedPasteMode() {
-				tab.Write([]byte("\x1b[200~"))
-				tab.Write([]byte(text))
-				tab.Write([]byte("\x1b[201~"))
-			} else {
-				tab.Write([]byte(text))
-			}
-		}
-		g.Refresh()
-		return
-	}
+	// Middle-click (Button2) is NOT handled here either - let the parent terminal
+	// handle primary selection paste on Linux/X11 systems.
 
 	// Handle left button events
 	if buttons&tcell.Button1 != 0 {
