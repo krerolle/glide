@@ -49,17 +49,31 @@ keybindings:
     r: reload_config    # Ctrl+B, R = Reload this config file
 
   # Direct bindings: only active in "mixed" mode
+  # These shortcuts work WITHOUT the prefix, intercepting keys before the PTY.
   # Format: modifier+key: action
   # Available modifiers: ctrl, shift, alt (can combine: ctrl+shift+x)
   # Available keys: letters, numbers, and special keys (left, right, up, down,
   #                 home, end, pageup, pagedown, tab, enter, escape, backspace)
   #
-  # Example for mixed mode:
+  # WARNING: Direct bindings intercept keys before they reach the terminal!
+  # Be careful not to bind keys commonly used by terminal applications.
+  #
+  # Default direct bindings in mixed mode:
+  #   ctrl+t: new_tab         (like browser tabs)
+  #   ctrl+w: close_tab       (like browser tabs)
+  #   ctrl+pageup: prev_tab
+  #   ctrl+pagedown: next_tab
+  #   ctrl+shift+tab: prev_tab
+  #
+  # Note: Shift+Left/Right and Shift+PageUp/Down are ALWAYS available
+  # (hardcoded) regardless of mode for basic navigation.
+  #
+  # To enable mixed mode with defaults, set mode: mixed
+  # To customize direct bindings:
   # direct:
-  #   ctrl+t: new_tab
-  #   ctrl+w: close_tab
-  #   shift+left: prev_tab
-  #   shift+right: next_tab
+  #   ctrl+n: new_tab         # Override default ctrl+t
+  #   alt+left: prev_tab      # Add alt+left for tab switching
+  #   alt+right: next_tab
 
 # Available actions:
 #   new_tab          - Create a new tab

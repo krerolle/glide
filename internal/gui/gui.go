@@ -424,11 +424,29 @@ func (g *Gui) handleKeyEvent(ev *tcell.EventKey) {
 }
 
 // handleDirectKeybinding handles keybindings that don't use the chord prefix.
+// In "mixed" mode, it first checks the registry for configured direct bindings,
+// then falls back to hardcoded default bindings.
 func (g *Gui) handleDirectKeybinding(ev *tcell.EventKey) bool {
 	key := ev.Key()
 	mod := ev.Modifiers()
+	r := ev.Rune()
 
-	// Shift+Left/Right for tab navigation (direct, no prefix)
+	// In mixed mode, check registry for direct bindings first
+	if g.config.Keybindings.Mode == "mixed" {
+		regKey := keybindings.Key{
+			Key:       key,
+			Rune:      r,
+			Modifiers: mod,
+		}
+		if action, found := g.registry.Lookup(regKey, keybindings.ModeGlobal); found {
+			debugLog("  -> direct binding from registry: %s", action)
+			g.executeAction(action)
+			return true
+		}
+	}
+
+	// Hardcoded default bindings (always available)
+	// Shift+Left/Right for tab navigation
 	if mod&tcell.ModShift != 0 {
 		switch key {
 		case tcell.KeyLeft:
@@ -440,7 +458,7 @@ func (g *Gui) handleDirectKeybinding(ev *tcell.EventKey) bool {
 		}
 	}
 
-	// Shift+PageUp/Down for scrollback (direct, no prefix)
+	// Shift+PageUp/Down for scrollback
 	if mod&tcell.ModShift != 0 {
 		switch key {
 		case tcell.KeyPgUp:
@@ -1025,17 +1043,29 @@ func (g *Gui) drawStatusBar() {
 }
 
 // loadKeybindingsFromConfig loads keybindings from configuration.
-// This function is for the legacy registry system and will be removed
-// once all keybindings are handled by the chord handler.
+// In "mixed" mode, this populates the registry with direct bindings
+// that are checked before forwarding keys to the PTY.
 func loadKeybindingsFromConfig(registry *keybindings.Registry, cfg *config.Config) error {
 	// Direct keybindings from config (only in "mixed" mode)
 	if cfg.Keybindings.Mode == "mixed" {
+		// Load default direct bindings first
+		defaults := config.DefaultKeybindings()
+		for keyStr, action := range defaults.Direct {
+			if keyStr == "" {
+				continue
+			}
+			if err := registry.RegisterFromString(keyStr, keybindings.ModeGlobal, action, ""); err != nil {
+				debugLog("Failed to register default direct binding %s: %v", keyStr, err)
+			}
+		}
+
+		// User direct bindings override defaults
 		for keyStr, action := range cfg.Keybindings.Direct {
 			if keyStr == "" {
 				continue
 			}
 			if err := registry.RegisterFromString(keyStr, keybindings.ModeGlobal, action, ""); err != nil {
-				return err
+				return fmt.Errorf("invalid direct binding %q: %w", keyStr, err)
 			}
 		}
 	}

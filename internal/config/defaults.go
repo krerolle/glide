@@ -38,8 +38,12 @@ func DefaultKeybindings() KeybindingsConfig {
 		},
 		Direct: map[string]string{
 			// Direct bindings only work in "mixed" mode
-			// "ctrl+t": "new_tab",
-			// "ctrl+w": "close_tab",
+			// These are in addition to hardcoded Shift+Arrow bindings
+			"ctrl+t":         "new_tab",
+			"ctrl+w":         "close_tab",
+			"ctrl+pageup":    "prev_tab",
+			"ctrl+pagedown":  "next_tab",
+			"ctrl+shift+tab": "prev_tab",
 		},
 	}
 }

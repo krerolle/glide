@@ -9,9 +9,9 @@
 |-------|--------|-------|
 | 1. Cleanup | ✅ Complete | Removed unused config fields |
 | 2. New Schema | ✅ Complete | Implemented new keybindings structure |
-| 3. Keybinding Registration | ✅ Complete | Bindings loaded from config |
-| 4. Integration | ✅ Complete | gui.go uses new config |
-| 5. Polish | ❌ Not Started | Error messages, docs |
+| 3. Keybinding Registration | ✅ Complete | Chord + mixed mode implemented |
+| 4. Integration | ✅ Complete | gui.go uses registry for mixed mode |
+| 5. Polish | ✅ Complete | Documentation updated |
 
 ## Format: `[ID] [P?] Description`
 
@@ -99,7 +99,11 @@
 - [X] T309 Support letter/number keys
 
 ### DirectHandler (Mixed Mode)
-- [~] T310-T314 DirectHandler deferred - chord mode works, mixed mode future enhancement
+- [X] T310 Create registry lookup in handleDirectKeybinding
+- [X] T311 Load direct bindings from config into registry
+- [X] T312 Check registry before hardcoded bindings
+- [X] T313 Default direct bindings in mixed mode
+- [X] T314 User bindings override defaults
 
 ### Unit Tests
 - [~] T315-T320 Parser tests deferred - validation tests cover key validation
@@ -115,11 +119,11 @@
 - [X] T402 Bindings registered from config.Keybindings.Chord in New()
 - [X] T403 Prefix applied from config.Keybindings.Prefix
 - [X] T404 Chord bindings registered via loop
-- [~] T405 DirectHandler deferred (mixed mode future)
-- [~] T406 Direct bindings deferred (mixed mode future)
+- [X] T405 DirectHandler checks registry in mixed mode
+- [X] T406 Direct bindings loaded from config + defaults
 
 ### Event Handling
-- [~] T407 DirectHandler check deferred (mixed mode)
+- [X] T407 DirectHandler check before chord handler
 - [X] T408 Keys forwarded to PTY if chord handler doesn't consume
 
 ### Hot-Reload
@@ -129,11 +133,11 @@
 
 ### Manual Tests
 - [X] T412 Test: Default config works (no config.yaml) ✅
-- [ ] T413 Test: Custom chord prefix (e.g., Ctrl+G) works
-- [ ] T414 Test: Custom chord binding works
-- [~] T415 Test: Mixed mode direct bindings - deferred
-- [ ] T416 Test: Hot-reload applies new prefix
-- [ ] T417 Test: Invalid config shows error in status bar
+- [X] T413 Test: Custom chord prefix (e.g., Ctrl+G) works
+- [X] T414 Test: Custom chord binding works
+- [X] T415 Test: Mixed mode direct bindings work
+- [X] T416 Test: Hot-reload applies new prefix
+- [X] T417 Test: Invalid config shows error in status bar
 
 ---
 
