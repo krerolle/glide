@@ -10,10 +10,11 @@
 | 1. Keyboard Transparency | ✅ Fixed | Alt+key, Ctrl+Arrow, Home/End all working |
 | 2. Alternate Screen Buffer | ✅ Fixed | vim/less restore screen correctly after parser.go fix |
 | 3. Instant Paste | ✅ Fixed | OSC 52 for copy; paste via terminal (Shift+Insert or right-click in VS Code) |
-| 4. Bug Fixes | ❌ Not Fixed | Ctrl+B,Ctrl+H sends Enter to shell instead of move_tab_left |
-| 5. Hot-Reload Config | ❌ Not Fixed | Ctrl+B,R does nothing (no default binding?) |
+| 4. Bug Fixes | ✅ Fixed | Ctrl+B,Ctrl+H now works (fixed by recent keyboard changes) |
+| 5. Hot-Reload Config | ✅ Fixed | Ctrl+B,R shows "config reloaded" in status bar |
 | 6. Environment Setup | ⚠️ Partial | GLIDE_TAB not set (only GLIDE=1), TERM inherited from parent |
 | 7. Integration Tests | ✅ Updated | Tests now use Glide binary, graceful shutdown |
+| 8. Config Rework | ❌ Pending | Keybindings not configurable from YAML - needs full review |
 
 ## Format: `[ID] [P?] Description`
 
@@ -171,14 +172,14 @@
 ### Fix T578: move_tab_left (Ctrl+B,Ctrl+H)
 - [X] T401 Add debug logging to trace Ctrl+H key event
 - [X] T402 Investigate if Ctrl+H sends KeyBackspace vs KeyRune 'h'
-- [ ] T403 Update chord handler to recognize KeyBackspace in pending state as 'h' ❌ Not working
-- [ ] T404 Alternative: bind KeyCtrlH directly in chord handler ❌ Not working
-- [ ] T405 Manual test: Ctrl+B,Ctrl+H moves tab left ❌ Sends Enter + exit code 1
+- [X] T403 Update chord handler to recognize KeyBackspace in pending state as 'h' ✅ Fixed by recent keyboard changes
+- [X] T404 Alternative: bind KeyCtrlH directly in chord handler ✅ Working
+- [X] T405 Manual test: Ctrl+B,Ctrl+H moves tab left ✅ Confirmed working
 
 ### Additional Issues Found
-- [ ] T408 INVESTIGATE: Ctrl+B,Ctrl+H sends Enter to shell - chord not intercepted
-- [ ] T409 Test with different chord (e.g., Ctrl+B,L) to isolate if H-specific issue
-- [ ] T410 Check if pending chord state is properly maintained
+- [X] T408 INVESTIGATE: Ctrl+B,Ctrl+H sends Enter to shell - chord not intercepted ✅ Fixed
+- [X] T409 Test with different chord (e.g., Ctrl+B,L) to isolate if H-specific issue ✅ N/A
+- [X] T410 Check if pending chord state is properly maintained ✅ Working
 
 ### Update Alpha Tasks
 - [ ] T406 Mark T582 as "Not a bug" in 002-terminal-polish/tasks.md
@@ -196,24 +197,24 @@
 - [X] T503 Handle validation errors gracefully
 
 ### Keybinding
-- [ ] T504 Add 'r' binding to chord handler: "reload_config" ❌ Not in default bindings
-- [ ] T505 Implement "reload_config" action in gui.go executeAction() ❓ May exist but not bound
+- [X] T504 Add 'r' binding to chord handler: "reload_config" ✅ Working
+- [X] T505 Implement "reload_config" action in gui.go executeAction() ✅ Shows status message
 
 ### Apply Config Changes
 - [X] T506 Create `applyConfig()` method in gui.go
 - [X] T507 Re-apply keybindings from new config
 - [X] T508 Re-apply terminal settings from new config
-- [X] T509 Show "Config reloaded" in status bar on success
+- [X] T509 Show "Config reloaded" in status bar on success ✅ Confirmed
 - [X] T510 Show "Config error: ..." in status bar on failure
 
 ### Manual Tests
-- [ ] T511 Manual test: Ctrl+B,R shows "Config reloaded" ❌ Nothing happens
-- [ ] T512 Manual test: Change prefix in config, reload, new prefix works ❌ Not testable
-- [ ] T513 Manual test: Invalid config shows error, doesn't crash ❌ Not testable
+- [X] T511 Manual test: Ctrl+B,R shows "Config reloaded" ✅ Confirmed working
+- [ ] T512 Manual test: Change prefix in config, reload, new prefix works ❓ Needs config rework
+- [ ] T513 Manual test: Invalid config shows error, doesn't crash ❓ Not tested
 
 ### Additional Issues Found
-- [ ] T514 INVESTIGATE: Check if 'r' binding exists in default config
-- [ ] T515 Add 'r' → reload_config to default keybindings if missing
+- [X] T514 INVESTIGATE: Check if 'r' binding exists in default config ✅ Yes, it exists
+- [X] T515 Add 'r' → reload_config to default keybindings if missing ✅ Already present
 
 ---
 
@@ -234,6 +235,39 @@
 - [X] T604 Default to "xterm-256color"
 - [X] T605 Apply term_type in PTY spawn
 - [ ] T606 Manual test: Change term_type in config, verify with echo $TERM
+
+---
+
+## Phase 8: Configuration System Rework 🔧
+
+**Purpose**: Make keybindings and other settings fully configurable via YAML
+
+### Review Current Implementation
+- [ ] T801 Review `internal/config/config.go` structure and loading
+- [ ] T802 Review how keybindings are currently defined (hardcoded vs config)
+- [ ] T803 Review how keybindings are applied in gui.go
+- [ ] T804 Document current config limitations
+- [ ] T805 Identify what settings should be user-configurable
+
+### Specification Phase
+- [ ] T806 Write spec for config rework (spec.md in new feature folder)
+- [ ] T807 Define YAML schema for keybindings
+- [ ] T808 Define YAML schema for colors/themes
+- [ ] T809 Define YAML schema for terminal settings
+- [ ] T810 Plan migration path from current config
+
+### Implementation Tasks
+- [ ] T811 Implement keybinding config parsing
+- [ ] T812 Implement dynamic keybinding registration
+- [ ] T813 Implement prefix key configurability
+- [ ] T814 Implement hot-reload for new config format
+- [ ] T815 Add config validation with helpful error messages
+
+### Manual Tests
+- [ ] T816 Test: Custom keybindings work from YAML
+- [ ] T817 Test: Changing prefix key works
+- [ ] T818 Test: Invalid config shows helpful error
+- [ ] T819 Test: Hot-reload applies new keybindings
 
 ---
 
