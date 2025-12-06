@@ -13,6 +13,7 @@ const (
 	stateCSIParam
 	stateOSC
 	stateUTF8 // accumulating UTF-8 bytes
+	stateCharset
 )
 
 // ANSIParser parses ANSI escape sequences.
@@ -25,6 +26,7 @@ type ANSIParser struct {
 	utf8Buf     []byte // buffer for UTF-8 multi-byte sequences
 	utf8Need    int    // number of bytes needed to complete UTF-8 sequence
 	privateMode bool   // true when CSI sequence starts with '?'
+	charsetLead byte   // remembers which charset selector '(' or ')' was used
 }
 
 // NewANSIParser creates a new ANSI parser for a terminal.
@@ -54,6 +56,11 @@ func (p *ANSIParser) ProcessByte(b byte) {
 		return
 	}
 
+	if p.state == stateCharset {
+		p.handleCharsetSelect(b)
+		return
+	}
+
 	switch p.state {
 	case stateGround:
 		p.handleGround(b)
@@ -63,6 +70,8 @@ func (p *ANSIParser) ProcessByte(b byte) {
 		p.handleCSI(b)
 	case stateOSC:
 		p.handleOSC(b)
+	case stateCharset:
+		p.handleCharsetSelect(b)
 	}
 }
 
@@ -148,11 +157,27 @@ func (p *ANSIParser) handleEscape(b byte) {
 		p.terminal.moveCursorUp(1)
 		p.state = stateGround
 	case '(', ')', '*', '+': // Character set selection
-		// Ignore, read next byte and discard
-		p.state = stateGround
+		p.charsetLead = b
+		p.state = stateCharset
 	default:
 		p.state = stateGround
 	}
+}
+
+// handleCharsetSelect processes the final byte of a charset selection sequence.
+// We only care about DEC Special Graphics (0) vs ASCII (B) for line drawing.
+func (p *ANSIParser) handleCharsetSelect(b byte) {
+	switch b {
+	case '0':
+		// ESC ( 0  or ESC ) 0
+		p.terminal.setDECSpecial(true)
+	case 'B':
+		// ESC ( B  or ESC ) B
+		p.terminal.setDECSpecial(false)
+	}
+
+	// Reset state regardless of value
+	p.state = stateGround
 }
 
 // handleCSI handles CSI sequences.
@@ -248,15 +273,16 @@ func (p *ANSIParser) executeCSI(final byte) {
 	case 'K': // EL - Erase in line
 		p.terminal.eraseInLine(p.getParam(0, 0))
 	case 'L': // IL - Insert lines
-		// TODO: Implement insert lines
+		p.terminal.insertLines(p.getParam(0, 1))
 	case 'M': // DL - Delete lines
-		// TODO: Implement delete lines
+		p.terminal.deleteLines(p.getParam(0, 1))
 	case 'P': // DCH - Delete characters
-		// TODO: Implement delete characters
+		p.terminal.deleteChars(p.getParam(0, 1))
 	case 'S': // SU - Scroll up
-		p.terminal.activeBuffer().ScrollUp(p.getParam(0, 1))
+		scrolled := p.terminal.scrollRegionUp(p.getParam(0, 1))
+		p.terminal.appendScrollback(scrolled)
 	case 'T': // SD - Scroll down
-		p.terminal.activeBuffer().ScrollDown(p.getParam(0, 1))
+		p.terminal.scrollRegionDown(p.getParam(0, 1))
 	case 'X': // ECH - Erase characters
 		n := p.getParam(0, 1)
 		buf := p.terminal.activeBuffer()
@@ -281,18 +307,30 @@ func (p *ANSIParser) executeCSI(final byte) {
 	case 'r': // DECSTBM - Set scrolling region
 		top := p.getParam(0, 1)
 		bottom := p.getParam(1, p.terminal.height)
-		if top > 0 && top <= p.terminal.height {
-			p.terminal.scrollTop = top - 1
+		if top < 1 {
+			top = 1
 		}
-		if bottom > 0 && bottom <= p.terminal.height {
-			p.terminal.scrollBottom = bottom - 1
+		if bottom < 1 {
+			bottom = p.terminal.height
 		}
+		if top > p.terminal.height {
+			top = p.terminal.height
+		}
+		if bottom > p.terminal.height {
+			bottom = p.terminal.height
+		}
+		if top > bottom {
+			top = 1
+			bottom = p.terminal.height
+		}
+		p.terminal.scrollTop = top - 1
+		p.terminal.scrollBottom = bottom - 1
 	case 's': // SCOSC - Save cursor position
 		p.terminal.saveCursor()
 	case 'u': // SCORC - Restore cursor position
 		p.terminal.restoreCursor()
 	case '@': // ICH - Insert characters
-		// TODO: Implement insert characters
+		p.terminal.insertChars(p.getParam(0, 1))
 	case '`': // HPA - Character position absolute (same as CHA)
 		p.terminal.cursor.Col = p.getParam(0, 1) - 1
 		if p.terminal.cursor.Col < 0 {

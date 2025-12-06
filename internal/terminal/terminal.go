@@ -32,6 +32,9 @@ type Terminal struct {
 	// Bracketed paste mode
 	bracketedPaste bool
 
+	// Character set state (DEC Special for line drawing)
+	useDECSpecial bool
+
 	// Scroll position for viewing scrollback
 	scrollOffset int
 
@@ -280,6 +283,160 @@ func (t *Terminal) ScrollbackCount() int {
 	return t.scrollback.Count()
 }
 
+// scrollRegionUp scrolls the active buffer up within the current scroll region.
+// Returns the lines that scrolled off (for scrollback collection when applicable).
+func (t *Terminal) scrollRegionUp(n int) []*Line {
+	buf := t.activeBuffer()
+	top, bottom := t.scrollTop, t.scrollBottom
+	regionHeight := bottom - top + 1
+	if n <= 0 || regionHeight <= 0 {
+		return nil
+	}
+	if n > regionHeight {
+		n = regionHeight
+	}
+
+	scrolled := make([]*Line, n)
+	copy(scrolled, buf.lines[top:top+n])
+	copy(buf.lines[top:], buf.lines[top+n:bottom+1])
+
+	for i := bottom - n + 1; i <= bottom; i++ {
+		buf.lines[i] = NewLine(t.width)
+		buf.dirtyLines[i] = true
+	}
+
+	for i := top; i <= bottom; i++ {
+		buf.dirtyLines[i] = true
+	}
+
+	return scrolled
+}
+
+// scrollRegionDown scrolls the active buffer down within the current scroll region.
+func (t *Terminal) scrollRegionDown(n int) {
+	buf := t.activeBuffer()
+	top, bottom := t.scrollTop, t.scrollBottom
+	regionHeight := bottom - top + 1
+	if n <= 0 || regionHeight <= 0 {
+		return
+	}
+	if n > regionHeight {
+		n = regionHeight
+	}
+
+	copy(buf.lines[top+n:], buf.lines[top:bottom-n+1])
+	for i := top; i < top+n; i++ {
+		buf.lines[i] = NewLine(t.width)
+	}
+
+	for i := top; i <= bottom; i++ {
+		buf.dirtyLines[i] = true
+	}
+}
+
+// appendScrollback appends scrolled-off lines to scrollback only when using the main buffer.
+func (t *Terminal) appendScrollback(lines []*Line) {
+	if len(lines) == 0 {
+		return
+	}
+	// No scrollback in alternate screen
+	if t.usingAltBuffer {
+		return
+	}
+	// Only collect scrollback when scrolling the full screen region
+	if t.scrollTop == 0 && t.scrollBottom == t.height-1 {
+		t.scrollback.AppendLines(lines)
+	}
+}
+
+// insertLines inserts n blank lines at the cursor row within the scroll region.
+func (t *Terminal) insertLines(n int) {
+	if t.cursor.Row < t.scrollTop || t.cursor.Row > t.scrollBottom {
+		return
+	}
+	buf := t.activeBuffer()
+	regionHeight := t.scrollBottom - t.scrollTop + 1
+	if n <= 0 || n > regionHeight {
+		n = regionHeight
+	}
+	if n > t.scrollBottom-t.cursor.Row+1 {
+		n = t.scrollBottom - t.cursor.Row + 1
+	}
+	row := t.cursor.Row
+	for i := t.scrollBottom; i >= row+n; i-- {
+		buf.lines[i] = buf.lines[i-n]
+	}
+	for i := row; i < row+n && i <= t.scrollBottom; i++ {
+		buf.lines[i] = NewLine(t.width)
+	}
+	for i := row; i <= t.scrollBottom; i++ {
+		buf.dirtyLines[i] = true
+	}
+}
+
+// deleteLines deletes n lines at the cursor row within the scroll region.
+func (t *Terminal) deleteLines(n int) {
+	if t.cursor.Row < t.scrollTop || t.cursor.Row > t.scrollBottom {
+		return
+	}
+	buf := t.activeBuffer()
+	regionHeight := t.scrollBottom - t.scrollTop + 1
+	if n <= 0 || n > regionHeight {
+		n = regionHeight
+	}
+	if n > t.scrollBottom-t.cursor.Row+1 {
+		n = t.scrollBottom - t.cursor.Row + 1
+	}
+	row := t.cursor.Row
+	for i := row; i <= t.scrollBottom-n; i++ {
+		buf.lines[i] = buf.lines[i+n]
+	}
+	for i := t.scrollBottom - n + 1; i <= t.scrollBottom; i++ {
+		buf.lines[i] = NewLine(t.width)
+	}
+	for i := row; i <= t.scrollBottom; i++ {
+		buf.dirtyLines[i] = true
+	}
+}
+
+// insertChars inserts blanks at cursor column, shifting existing characters right.
+func (t *Terminal) insertChars(n int) {
+	buf := t.activeBuffer()
+	line := buf.lines[t.cursor.Row]
+	if line == nil || n <= 0 {
+		return
+	}
+	if n > t.width-t.cursor.Col {
+		n = t.width - t.cursor.Col
+	}
+	for i := t.width - 1; i >= t.cursor.Col+n; i-- {
+		line.Cells[i] = line.Cells[i-n]
+	}
+	for i := t.cursor.Col; i < t.cursor.Col+n; i++ {
+		line.Cells[i] = EmptyCell()
+	}
+	buf.dirtyLines[t.cursor.Row] = true
+}
+
+// deleteChars deletes characters at cursor column, pulling the remainder left.
+func (t *Terminal) deleteChars(n int) {
+	buf := t.activeBuffer()
+	line := buf.lines[t.cursor.Row]
+	if line == nil || n <= 0 {
+		return
+	}
+	if n > t.width-t.cursor.Col {
+		n = t.width - t.cursor.Col
+	}
+	for i := t.cursor.Col; i < t.width-n; i++ {
+		line.Cells[i] = line.Cells[i+n]
+	}
+	for i := t.width - n; i < t.width; i++ {
+		line.Cells[i] = EmptyCell()
+	}
+	buf.dirtyLines[t.cursor.Row] = true
+}
+
 // InAlternateScreen returns true if the terminal is using the alternate screen buffer.
 func (t *Terminal) InAlternateScreen() bool {
 	t.mu.RLock()
@@ -387,6 +544,9 @@ func (t *Terminal) Clear() {
 
 // putChar writes a character at the cursor position.
 func (t *Terminal) putChar(r rune) {
+	if t.useDECSpecial {
+		r = mapDECSpecial(r)
+	}
 	buf := t.activeBuffer()
 	if t.cursor.Col >= t.width {
 		t.newline()
@@ -399,14 +559,13 @@ func (t *Terminal) putChar(r rune) {
 
 // newline handles line feed.
 func (t *Terminal) newline() {
-	buf := t.activeBuffer()
 	if t.cursor.Row >= t.scrollBottom {
-		// Scroll up
-		scrolled := buf.ScrollUp(1)
-		t.scrollback.AppendLines(scrolled)
-	} else {
-		t.cursor.Row++
+		scrolled := t.scrollRegionUp(1)
+		t.appendScrollback(scrolled)
+		return
 	}
+
+	t.cursor.Row++
 }
 
 // carriageReturn moves cursor to beginning of line.
@@ -634,4 +793,55 @@ func ansiToTcellColor(idx int) tcell.Color {
 		return colors[idx]
 	}
 	return tcell.ColorDefault
+}
+
+// setDECSpecial toggles DEC Special Graphics character set for line drawing.
+func (t *Terminal) setDECSpecial(enabled bool) {
+	t.useDECSpecial = enabled
+}
+
+// mapDECSpecial translates ASCII runes to line-drawing runes when DEC Special is active.
+func mapDECSpecial(r rune) rune {
+	switch r {
+	case 'j':
+		return '┘'
+	case 'k':
+		return '┐'
+	case 'l':
+		return '┌'
+	case 'm':
+		return '└'
+	case 'n':
+		return '┼'
+	case 'q':
+		return '─'
+	case 't':
+		return '├'
+	case 'u':
+		return '┤'
+	case 'v':
+		return '┴'
+	case 'w':
+		return '┬'
+	case 'x':
+		return '│'
+	case '`':
+		return '◆'
+	case 'a':
+		return '▒'
+	case 'f':
+		return '°'
+	case 'g':
+		return '±'
+	case 'p':
+		return '§'
+	case 'r':
+		return '␍'
+	case 's':
+		return '␊'
+	case '~':
+		return '•'
+	default:
+		return r
+	}
 }
