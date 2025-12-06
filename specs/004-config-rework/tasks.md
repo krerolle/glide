@@ -217,7 +217,7 @@ ignoring the config file.~~ **FIXED**: All bindings now come from config.
 ### Manual Tests
 - [ ] T618 Manual: Change shift+left to alt+left in config, verify it works
 - [ ] T619 Manual: Disable shift+left entirely, verify it forwards to PTY
-- [ ] T620 Manual: Add custom binding alt+n: new_tab, verify it works
+- [X] T620 Manual: Add custom binding alt+n: new_tab, verify it works ✅
 
 ---
 
@@ -231,6 +231,34 @@ ignoring the config file.~~ **FIXED**: All bindings now come from config.
 ### Future Enhancements (Post-Beta)
 - [ ] T801 FUTURE: Multiple chord prefixes (Zellij-style)
 - [ ] T802 INVESTIGATE: Mouse cursor highlight color (T237)
+
+---
+
+## Known Limitations
+
+### T901 INVESTIGATE: Ctrl+key direct bindings don't work
+
+**Problem**: Direct bindings using `ctrl+<letter>` (e.g., `ctrl+t`, `ctrl+w`) do not work.
+
+**Root Cause**: The chord handler in `handleKeyEvent()` intercepts ALL `Ctrl+<letter>`
+combinations to check if they match the chord prefix. Even if the key is not the prefix,
+the chord handler processes it before direct bindings are checked.
+
+**Current Behavior**:
+1. Key event arrives (e.g., Ctrl+T)
+2. `handleDirectKeybinding()` is called first but...
+3. For Ctrl+letter, tcell may report differently than expected
+4. Chord handler then processes and may forward to PTY
+
+**Investigation Tasks**:
+- [ ] T901a Trace key event flow for Ctrl+T vs Alt+T
+- [ ] T901b Check if direct bindings are checked BEFORE chord handler
+- [ ] T901c Determine if chord handler should only activate on exact prefix match
+- [ ] T901d Consider: check direct registry FIRST, then chord handler
+
+**Workaround**: Use `alt+<key>` or `shift+<key>` for direct bindings instead of `ctrl+<key>`.
+
+**Impact**: Users cannot configure browser-style shortcuts like Ctrl+T (new tab) or Ctrl+W (close tab).
 
 ---
 

@@ -125,6 +125,45 @@ status_bar:
   use_nerd_fonts: false
 ```
 
+## Default Keybindings Reference
+
+### Chord Bindings (default prefix: Ctrl+B)
+
+| Key | Action | Description |
+|-----|--------|-------------|
+| `t` | `new_tab` | Create a new tab |
+| `x` | `close_tab` | Close current tab |
+| `q` | `quit` | Quit Glide |
+| `n` | `next_tab` | Switch to next tab |
+| `p` | `prev_tab` | Switch to previous tab |
+| `h` | `move_tab_left` | Move current tab left |
+| `l` | `move_tab_right` | Move current tab right |
+| `u` | `scroll_page_up` | Scroll up one page |
+| `d` | `scroll_page_down` | Scroll down one page |
+| `r` | `reload_config` | Reload configuration file |
+
+### Direct Bindings (no prefix)
+
+| Key | Action | Description |
+|-----|--------|-------------|
+| `shift+left` | `prev_tab` | Switch to previous tab |
+| `shift+right` | `next_tab` | Switch to next tab |
+| `shift+pageup` | `scroll_page_up` | Scroll up one page |
+| `shift+pagedown` | `scroll_page_down` | Scroll down one page |
+
+### Known Limitation: Ctrl+key Direct Bindings
+
+**Direct bindings using `ctrl+<letter>` do NOT work** due to chord handler interference.
+
+The chord handler intercepts all `Ctrl+<letter>` combinations to check if they match
+the chord prefix (default: Ctrl+B). This prevents direct bindings like `ctrl+t` or
+`ctrl+w` from working as expected.
+
+**Workaround**: Use `alt+<key>` or `shift+<key>` for direct bindings instead.
+
+**Future Enhancement**: Investigate chord handler modification to allow non-prefix
+Ctrl combinations to pass through to direct binding handler.
+
 ### Available Actions
 
 | Action | Description |
