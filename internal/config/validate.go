@@ -164,6 +164,46 @@ func validateKeybindings(kb *KeybindingsConfig) error {
 		}
 	}
 
+	// Check for conflicts between chord and direct bindings
+	if err := detectKeybindingConflicts(kb); err != nil {
+		errs = append(errs, err)
+	}
+
+	if len(errs) > 0 {
+		return errors.Join(errs...)
+	}
+	return nil
+}
+
+func detectKeybindingConflicts(kb *KeybindingsConfig) error {
+	var errs []error
+
+	// Check if prefix key conflicts with any chord key
+	if kb.Prefix != "" {
+		if _, exists := kb.Chord[kb.Prefix]; exists {
+			errs = append(errs, &ValidationError{
+				Field:   "keybindings.prefix",
+				Value:   kb.Prefix,
+				Message: fmt.Sprintf("prefix key '%s' conflicts with chord binding", kb.Prefix),
+			})
+		}
+	}
+
+	// Check for duplicate actions in chord bindings (allowed but warn)
+	// Check for duplicate actions across chord and direct (allowed)
+
+	// Check if prefix+key combination conflicts with direct bindings
+	if kb.Prefix != "" {
+		prefixCombo := fmt.Sprintf("ctrl+%s", kb.Prefix)
+		if _, exists := kb.Direct[prefixCombo]; exists {
+			errs = append(errs, &ValidationError{
+				Field:   "keybindings.direct",
+				Value:   prefixCombo,
+				Message: fmt.Sprintf("direct binding '%s' conflicts with chord prefix", prefixCombo),
+			})
+		}
+	}
+
 	if len(errs) > 0 {
 		return errors.Join(errs...)
 	}

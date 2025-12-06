@@ -176,3 +176,127 @@ func TestLoader_Current(t *testing.T) {
 	assert.NotNil(t, cfg)
 	assert.Equal(t, Default().General.ScrollbackLines, cfg.General.ScrollbackLines)
 }
+
+func TestValidate_ScrollbackLinesTooSmall(t *testing.T) {
+	cfg := Default()
+	cfg.General.ScrollbackLines = 50
+
+	err := Validate(cfg)
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "scrollback_lines")
+	assert.Contains(t, err.Error(), "at least 100")
+}
+
+func TestValidate_ScrollbackLinesTooLarge(t *testing.T) {
+	cfg := Default()
+	cfg.General.ScrollbackLines = 2000000
+
+	err := Validate(cfg)
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "scrollback_lines")
+	assert.Contains(t, err.Error(), "at most 1000000")
+}
+
+func TestValidate_PrefixMultipleCharacters(t *testing.T) {
+	cfg := Default()
+	cfg.Keybindings.Prefix = "ab"
+
+	err := Validate(cfg)
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "prefix")
+	assert.Contains(t, err.Error(), "single lowercase letter")
+}
+
+func TestValidate_PrefixUppercase(t *testing.T) {
+	cfg := Default()
+	cfg.Keybindings.Prefix = "B"
+
+	err := Validate(cfg)
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "prefix")
+}
+
+func TestValidate_InvalidStatusBarPosition(t *testing.T) {
+	cfg := Default()
+	cfg.StatusBar.Position = "left"
+
+	err := Validate(cfg)
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "position")
+}
+
+func TestValidate_ConflictPrefixWithChord(t *testing.T) {
+	cfg := Default()
+	cfg.Keybindings.Prefix = "t"
+	cfg.Keybindings.Chord["t"] = "new_tab"
+
+	err := Validate(cfg)
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "conflicts with chord")
+}
+
+func TestValidate_ConflictPrefixWithDirect(t *testing.T) {
+	cfg := Default()
+	cfg.Keybindings.Prefix = "b"
+	cfg.Keybindings.Direct["ctrl+b"] = "new_tab"
+
+	err := Validate(cfg)
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "conflicts with chord prefix")
+}
+
+func TestLoader_Reload_PreservesOldConfigOnError(t *testing.T) {
+	tmpDir := t.TempDir()
+	configPath := filepath.Join(tmpDir, "config.yaml")
+
+	validYAML := `
+general:
+  scrollback_lines: 20000
+keybindings:
+  prefix: g
+`
+	err := os.WriteFile(configPath, []byte(validYAML), 0644)
+	require.NoError(t, err)
+
+	loader := NewLoaderWithPath(configPath)
+	cfg, err := loader.Load()
+	require.NoError(t, err)
+	assert.Equal(t, "g", cfg.Keybindings.Prefix)
+
+	invalidYAML := `
+general:
+  scrollback_lines: 10
+`
+	err = os.WriteFile(configPath, []byte(invalidYAML), 0644)
+	require.NoError(t, err)
+
+	_, err = loader.Reload()
+	assert.Error(t, err)
+
+	current := loader.Current()
+	assert.Equal(t, "g", current.Keybindings.Prefix)
+	assert.Equal(t, 20000, current.General.ScrollbackLines)
+}
+
+func TestDefault_HasValidScrollbackRange(t *testing.T) {
+	cfg := Default()
+	assert.GreaterOrEqual(t, cfg.General.ScrollbackLines, 1000)
+	assert.LessOrEqual(t, cfg.General.ScrollbackLines, 1000000)
+}
+
+func TestDefault_HasValidPrefix(t *testing.T) {
+	cfg := Default()
+	assert.Len(t, cfg.Keybindings.Prefix, 1)
+	assert.GreaterOrEqual(t, cfg.Keybindings.Prefix[0], byte('a'))
+	assert.LessOrEqual(t, cfg.Keybindings.Prefix[0], byte('z'))
+}
+
+func TestValidate_NegativeTimeout(t *testing.T) {
+	cfg := Default()
+	cfg.Keybindings.TimeoutMs = -100
+
+	err := Validate(cfg)
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "timeout_ms")
+	assert.Contains(t, err.Error(), "non-negative")
+}

@@ -95,8 +95,18 @@ func (l *Loader) LoadFrom(path string) (*Config, error) {
 }
 
 // Reload reloads configuration from disk.
+// On error, the previous configuration is preserved (transactional).
 func (l *Loader) Reload() (*Config, error) {
-	return l.LoadFrom(l.configPath)
+	oldConfig := l.config
+
+	newConfig, err := l.LoadFrom(l.configPath)
+	if err != nil {
+		l.config = oldConfig
+		return nil, fmt.Errorf("reload failed: %w", err)
+	}
+
+	l.config = newConfig
+	return newConfig, nil
 }
 
 // GetDefault returns the default configuration.
