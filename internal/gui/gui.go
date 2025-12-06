@@ -551,9 +551,21 @@ func (g *Gui) forwardKeyToPTY(key tcell.Key, r rune, mod tcell.ModMask) {
 	case tcell.KeyLeft:
 		data = encodeKeyWithModifiers([]byte{0x1b, '[', 'D'}, mod)
 	case tcell.KeyHome:
-		data = encodeKeyWithModifiers([]byte{0x1b, '[', 'H'}, mod)
+		// xterm-256color uses ESC O H for Home (application mode)
+		// But with modifiers, use ESC [ 1 ; mod H
+		if mod == 0 {
+			data = []byte{0x1b, 'O', 'H'}
+		} else {
+			data = encodeKeyWithModifiers([]byte{0x1b, '[', 'H'}, mod)
+		}
 	case tcell.KeyEnd:
-		data = encodeKeyWithModifiers([]byte{0x1b, '[', 'F'}, mod)
+		// xterm-256color uses ESC O F for End (application mode)
+		// But with modifiers, use ESC [ 1 ; mod F
+		if mod == 0 {
+			data = []byte{0x1b, 'O', 'F'}
+		} else {
+			data = encodeKeyWithModifiers([]byte{0x1b, '[', 'F'}, mod)
+		}
 	case tcell.KeyPgUp:
 		data = encodeKeyWithModifiers([]byte{0x1b, '[', '5', '~'}, mod)
 	case tcell.KeyPgDn:

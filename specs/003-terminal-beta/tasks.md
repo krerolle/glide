@@ -7,7 +7,7 @@
 
 | Phase | Status | Notes |
 |-------|--------|-------|
-| 1. Keyboard Transparency | ⚠️ Partial | Alt+key, Ctrl+Arrow work; Home/End broken (no response) |
+| 1. Keyboard Transparency | ✅ Fixed | Alt+key, Ctrl+Arrow, Home/End all working |
 | 2. Alternate Screen Buffer | ✅ Fixed | vim/less restore screen correctly after parser.go fix |
 | 3. Instant Paste | ✅ Fixed | OSC 52 for copy; paste via terminal (Shift+Insert or right-click in VS Code) |
 | 4. Bug Fixes | ❌ Not Fixed | Ctrl+B,Ctrl+H sends Enter to shell instead of move_tab_left |
@@ -62,8 +62,8 @@
 - [X] T123 Manual test: Alt+Backspace deletes previous word ✅
 - [X] T124 Manual test: Ctrl+Left moves back one word ✅
 - [X] T125 Manual test: Ctrl+Right moves forward one word ✅
-- [ ] T126 Manual test: Home moves to beginning of line ❌ No response
-- [ ] T127 Manual test: End moves to end of line ❌ No response
+- [X] T126 Manual test: Home moves to beginning of line ✅ Fixed - use ESC O H (application mode)
+- [X] T127 Manual test: End moves to end of line ✅ Fixed - use ESC O F (application mode)
 
 ---
 
@@ -122,6 +122,7 @@
 - [X] T234 INVESTIGATE: Why activeBuffer switch not working on CSI ?1049l ✅ Root cause: parser.go ScrollUp/ScrollDown/SetCell used p.terminal.screen directly
 - [X] T235 FIX: parser.go line 246-252 replaced p.terminal.screen with p.terminal.activeBuffer()
 - [X] T236 FIX: parser.go handleCSI() now handles ':' sub-parameter separator for modern SGR sequences
+- [ ] T237 INVESTIGATE: Mouse cursor highlight inverts fg/bg colors instead of white background like xterm.js
 
 ---
 
