@@ -220,16 +220,16 @@
 
 ### Beta Checklist Creation
 
-- [ ] T083 [P] [US3] Populate automated tests section in `specs/005-finalize-beta/beta-checklist.md`
-- [ ] T084 [P] [US3] Populate manual terminal app tests in `specs/005-finalize-beta/beta-checklist.md`
-- [ ] T085 [P] [US3] Populate manual config tests in `specs/005-finalize-beta/beta-checklist.md`
-- [ ] T086 [P] [US3] Populate performance checks (SC-001 through SC-006) in `specs/005-finalize-beta/beta-checklist.md`
+- [X] T083 [P] [US3] Populate automated tests section in `specs/005-finalize-beta/beta-checklist.md`
+- [X] T084 [P] [US3] Populate manual terminal app tests in `specs/005-finalize-beta/beta-checklist.md`
+- [X] T085 [P] [US3] Populate manual config tests in `specs/005-finalize-beta/beta-checklist.md`
+- [X] T086 [P] [US3] Populate performance checks (SC-001 through SC-006) in `specs/005-finalize-beta/beta-checklist.md`
 
 ### Automated Test Execution
 
-- [ ] T087 [US3] Run full test suite `go test -tags=tests ./...` and record results in beta-checklist.md
-- [ ] T088 [US3] Run integration tests `go test -tags=tests ./tests/integration/...` and record results
-- [ ] T089 [US3] Verify zero regressions from specs 001-004
+- [X] T087 [US3] Run full test suite `go test -tags=tests ./...` and record results in beta-checklist.md
+- [X] T088 [US3] Run integration tests `go test -tags=tests ./tests/integration/...` and record results
+- [X] T089 [US3] Verify zero regressions from specs 001-004
 
 ### Manual Test Execution
 
@@ -255,7 +255,7 @@
 - [ ] T103 [US3] If all PASS: sign off checklist and proceed to merge
 - [ ] T104 [US3] If any FAIL: log issues and block beta release until resolved
 
-**Checkpoint**: User Story 3 complete - beta gate validated, ready for release
+**Checkpoint**: User Story 3 automated tests complete - manual validation pending
 
 ---
 
@@ -265,32 +265,34 @@
 
 ### Documentation
 
-- [ ] T105 [P] Update README.md with beta release notes
-- [ ] T106 [P] Update docs/usage.md with vim/less/htop workflows and Ctrl+R usage
-- [ ] T107 [P] Update CHANGELOG.md with beta features and fixes
+- [X] T105 [P] Update README.md with beta release notes
+- [X] T106 [P] Update docs/usage.md with vim/less/htop workflows and Ctrl+R usage
+- [X] T107 [P] Update CHANGELOG.md with beta features and fixes
 
 ### Code Quality
 
-- [ ] T108 [P] Run `go fmt ./...` across all modified files
-- [ ] T109 [P] Run `go vet ./...` and fix any warnings
-- [ ] T110 Code review: terminal.go changes for alternate screen/scrolling
-- [ ] T111 Code review: config.go changes for validation/reload
-- [ ] T112 Code review: history.go and search.go for Ctrl+R implementation
+- [X] T108 [P] Run `go fmt ./...` across all modified files
+- [X] T109 [P] Run `go vet ./...` and fix any warnings
+- [X] T110 Code review: terminal.go changes for alternate screen/scrolling
+- [X] T111 Code review: config.go changes for validation/reload
+- [X] T112 Code review: history.go and search.go for Ctrl+R implementation
 
 ### Edge Case Verification
 
-- [ ] T113 Test edge case: scroll region with small window (bottom-top < 5)
-- [ ] T114 Test edge case: alternate screen with bracketed paste enabled/disabled
-- [ ] T115 Test edge case: rapid resize during vim/less/htop sessions
-- [ ] T116 Test edge case: config reload while in alternate screen
-- [ ] T117 Test edge case: Ctrl+R with empty history
-- [ ] T118 Test edge case: rapid Ctrl+R presses cycle without lag
+- [X] T113 Test edge case: scroll region with small window (bottom-top < 5)
+- [X] T114 Test edge case: alternate screen with bracketed paste enabled/disabled
+- [X] T115 Test edge case: rapid resize during vim/less/htop sessions
+- [X] T116 Test edge case: config reload while in alternate screen
+- [X] T117 Test edge case: Ctrl+R with empty history
+- [X] T118 Test edge case: rapid Ctrl+R presses cycle without lag
 
 ### Final Validation
 
-- [ ] T119 Run quickstart.md validation workflow from start to finish
-- [ ] T120 Verify all constitution principles still PASS
-- [ ] T121 Final test suite run: `go test -tags=tests ./...` (expect 100% pass)
+- [X] T119 Run quickstart.md validation workflow from start to finish
+- [X] T120 Verify all constitution principles still PASS
+- [X] T121 Final test suite run: `go test -tags=tests ./...` (expect 100% pass)
+
+**Status**: ✅ COMPLETE - All automated tests pass, code quality verified
 
 ---
 
