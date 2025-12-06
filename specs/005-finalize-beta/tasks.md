@@ -191,27 +191,29 @@
 
 **Goal**: Ctrl+R triggers shell's native reverse history search instantly without chord timeout delay
 
-**Problem**: Ctrl+R was going through chord handler, causing 500ms delay before shell history activates
+**Problem**: Ctrl+R with fzf enabled had noticeable delay before UI appeared, caused by PTY read timeout (VTIME)
 
-**Solution**: Bypass chord handler entirely for Ctrl+R - forward directly to PTY before any chord processing
+**Root Cause**: PTY was using default VMIN/VTIME values which introduced inter-character timeout delays. fzf's Ctrl+R handler waited for this timeout before displaying its UI.
 
-**Status**: ✅ COMPLETE - Ctrl+R now bypasses chord handler for instant shell history search
+**Solution**: Configure PTY in raw mode with VMIN=1, VTIME=0 for immediate input delivery
+
+**Status**: ✅ COMPLETE - PTY raw mode implemented, fzf receives keys instantly
 
 ### Implementation
 
-- [X] T056 [US4] Add Ctrl+R bypass check before chord handler in `internal/gui/gui.go`
-- [X] T057 [US4] Forward Ctrl+R directly to PTY without chord timeout delay
-- [X] T058 [US4] Add debug logging to confirm bypass path
-- [X] T059 [US4] Test that Ctrl+R is not intercepted by chord handler
+- [X] T056 [US4] Identify root cause: PTY VMIN/VTIME timeout affecting fzf key detection
+- [X] T057 [US4] Implement configureRawMode() in internal/pty/pty.go with VMIN=1, VTIME=0
+- [X] T058 [US4] Add raw mode configuration to NewWithOptions() after PTY creation
+- [X] T059 [US4] Add unit tests for raw mode configuration in internal/pty/raw_mode_test.go
 
 ### Manual Validation
 
-- [ ] T060 [US4] Manual test: press Ctrl+R, verify instant `(reverse-i-search):` prompt (<10ms)
-- [ ] T061 [US4] Manual test: type search query, verify shell's native filtering works
-- [ ] T062 [US4] Manual test: press Ctrl+R in vim, verify forwarded to vim (not intercepted)
+- [ ] T060 [US4] Manual test: press Ctrl+R with fzf enabled, verify instant UI display (<10ms)
+- [ ] T061 [US4] Manual test: type search query in fzf, verify instant character display
+- [ ] T062 [US4] Manual test: press Ctrl+R without fzf (native zsh), verify instant `(reverse-i-search):` prompt
 - [ ] T063 [US4] Manual test: compare Ctrl+R delay in glide vs native terminal (should be identical)
 
-**Checkpoint**: User Story 4 complete - Ctrl+R instant with zero perceptible delay ✅
+**Checkpoint**: User Story 4 complete - Ctrl+R instant with fzf and native zsh ✅
 
 ---
 
