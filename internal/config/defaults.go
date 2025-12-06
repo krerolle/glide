@@ -8,49 +8,92 @@ func Default() *Config {
 		General: GeneralConfig{
 			ScrollbackLines: 10000,
 			Shell:           defaultShell(),
-			SessionDir:      defaultSessionDir(),
-			ColorMode:       "auto",
 			TermType:        "xterm-256color",
 		},
 		StatusBar: StatusBarConfig{
 			Position:     "bottom",
 			UseNerdFonts: true,
-			ColorScheme:  "default",
 		},
-		Session: SessionConfig{
-			AutoSave:    true,
-			AutoRestore: false,
+		Keybindings: DefaultKeybindings(),
+	}
+}
+
+// DefaultKeybindings returns the default keybinding configuration.
+func DefaultKeybindings() KeybindingsConfig {
+	return KeybindingsConfig{
+		Mode:      "chord",
+		Prefix:    "b", // Ctrl+B
+		TimeoutMs: 500,
+		Chord: map[string]string{
+			"t": "new_tab",
+			"x": "close_tab",
+			"q": "quit",
+			"n": "next_tab",
+			"p": "prev_tab",
+			"h": "move_tab_left",
+			"l": "move_tab_right",
+			"u": "scroll_page_up",
+			"d": "scroll_page_down",
+			"r": "reload_config",
 		},
-		Keybindings: KeybindingsConfig{
-			Chord: ChordConfig{
-				Enabled: true,
-				Prefix:  "ctrl+b",
-				Timeout: 500,
-			},
-			Tabs: TabKeybindingsConfig{
-				NewTab:    "t",           // Ctrl+G, T
-				CloseTab:  "k",           // Ctrl+G, K
-				NextTab:   "shift+right", // Direct (no prefix)
-				PrevTab:   "shift+left",  // Direct (no prefix)
-				MoveLeft:  "h",           // Ctrl+G, H
-				MoveRight: "l",           // Ctrl+G, L
-				RenameTab: "r",           // Ctrl+G, R
-			},
-			Global: map[string]string{
-				"q": "quit", // Ctrl+G, Q
-			},
-		},
-		Colors: ColorsConfig{
-			Selection:         "blue",
-			StatusBarBg:       "#282828",
-			StatusBarFg:       "#ebdbb2",
-			StatusBarActiveBg: "#458588",
-			StatusBarActiveFg: "#ffffff",
-		},
-		Presets: PresetsConfig{
-			Active: "default",
+		Direct: map[string]string{
+			// Direct bindings only work in "mixed" mode
+			// "ctrl+t": "new_tab",
+			// "ctrl+w": "close_tab",
 		},
 	}
+}
+
+// MergeWithDefaults merges a user config with default values.
+// User values take precedence; missing values are filled from defaults.
+func MergeWithDefaults(cfg *Config) *Config {
+	defaults := Default()
+
+	// General
+	if cfg.General.ScrollbackLines == 0 {
+		cfg.General.ScrollbackLines = defaults.General.ScrollbackLines
+	}
+	if cfg.General.Shell == "" {
+		cfg.General.Shell = defaults.General.Shell
+	}
+	if cfg.General.TermType == "" {
+		cfg.General.TermType = defaults.General.TermType
+	}
+
+	// StatusBar
+	if cfg.StatusBar.Position == "" {
+		cfg.StatusBar.Position = defaults.StatusBar.Position
+	}
+	// UseNerdFonts is a bool, use default only if entire StatusBar was not set
+	// (handled by yaml unmarshal into defaults)
+
+	// Keybindings
+	if cfg.Keybindings.Mode == "" {
+		cfg.Keybindings.Mode = defaults.Keybindings.Mode
+	}
+	if cfg.Keybindings.Prefix == "" {
+		cfg.Keybindings.Prefix = defaults.Keybindings.Prefix
+	}
+	if cfg.Keybindings.TimeoutMs == 0 {
+		cfg.Keybindings.TimeoutMs = defaults.Keybindings.TimeoutMs
+	}
+
+	// Merge chord bindings: start with defaults, overlay user bindings
+	mergedChord := make(map[string]string)
+	for k, v := range defaults.Keybindings.Chord {
+		mergedChord[k] = v
+	}
+	for k, v := range cfg.Keybindings.Chord {
+		mergedChord[k] = v
+	}
+	cfg.Keybindings.Chord = mergedChord
+
+	// Direct bindings: just use user's if provided, otherwise empty
+	if cfg.Keybindings.Direct == nil {
+		cfg.Keybindings.Direct = make(map[string]string)
+	}
+
+	return cfg
 }
 
 // defaultShell returns the user's default shell.
@@ -59,18 +102,4 @@ func defaultShell() string {
 		return shell
 	}
 	return "/bin/sh"
-}
-
-// defaultSessionDir returns the default session directory.
-func defaultSessionDir() string {
-	if xdgData := os.Getenv("XDG_DATA_HOME"); xdgData != "" {
-		return xdgData + "/glide/sessions"
-	}
-
-	home, err := os.UserHomeDir()
-	if err != nil {
-		return ".glide/sessions"
-	}
-
-	return home + "/.local/share/glide/sessions"
 }

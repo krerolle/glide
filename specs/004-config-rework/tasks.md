@@ -7,10 +7,10 @@
 
 | Phase | Status | Notes |
 |-------|--------|-------|
-| 1. Cleanup | ❌ Not Started | Remove unused config fields |
-| 2. New Schema | ❌ Not Started | Implement new keybindings structure |
-| 3. Keybinding Registration | ❌ Not Started | ChordHandler updates, DirectHandler |
-| 4. Integration | ❌ Not Started | Apply config in gui.go |
+| 1. Cleanup | ✅ Complete | Removed unused config fields |
+| 2. New Schema | ✅ Complete | Implemented new keybindings structure |
+| 3. Keybinding Registration | ✅ Complete | Bindings loaded from config |
+| 4. Integration | ✅ Complete | gui.go uses new config |
 | 5. Polish | ❌ Not Started | Error messages, docs |
 
 ## Format: `[ID] [P?] Description`

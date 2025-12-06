@@ -18,6 +18,20 @@ func (e *ValidationError) Error() string {
 	return fmt.Sprintf("config.%s: %s (got: %v)", e.Field, e.Message, e.Value)
 }
 
+// ValidActions is the list of recognized action names.
+var ValidActions = map[string]bool{
+	"new_tab":          true,
+	"close_tab":        true,
+	"quit":             true,
+	"next_tab":         true,
+	"prev_tab":         true,
+	"move_tab_left":    true,
+	"move_tab_right":   true,
+	"scroll_page_up":   true,
+	"scroll_page_down": true,
+	"reload_config":    true,
+}
+
 // Validate checks configuration validity.
 func Validate(cfg *Config) error {
 	var errs []error
@@ -30,11 +44,7 @@ func Validate(cfg *Config) error {
 		errs = append(errs, err)
 	}
 
-	if err := validateColors(&cfg.Colors); err != nil {
-		errs = append(errs, err)
-	}
-
-	if err := validatePresets(&cfg.Presets); err != nil {
+	if err := validateKeybindings(&cfg.Keybindings); err != nil {
 		errs = append(errs, err)
 	}
 
@@ -74,21 +84,6 @@ func validateGeneral(g *GeneralConfig) error {
 		}
 	}
 
-	validColorModes := map[string]bool{
-		"auto": true,
-		"true": true,
-		"256":  true,
-		"16":   true,
-		"none": true,
-	}
-	if !validColorModes[g.ColorMode] {
-		errs = append(errs, &ValidationError{
-			Field:   "general.color_mode",
-			Value:   g.ColorMode,
-			Message: "must be one of: auto, true, 256, 16, none",
-		})
-	}
-
 	if len(errs) > 0 {
 		return errors.Join(errs...)
 	}
@@ -96,73 +91,88 @@ func validateGeneral(g *GeneralConfig) error {
 }
 
 func validateStatusBar(sb *StatusBarConfig) error {
-	var errs []error
-
 	validPositions := map[string]bool{
 		"top":    true,
 		"bottom": true,
 	}
 	if !validPositions[sb.Position] {
-		errs = append(errs, &ValidationError{
+		return &ValidationError{
 			Field:   "status_bar.position",
 			Value:   sb.Position,
 			Message: "must be one of: top, bottom",
-		})
-	}
-
-	validColorSchemes := map[string]bool{
-		"default":    true,
-		"gruvbox":    true,
-		"tokyonight": true,
-	}
-	if sb.ColorScheme != "" && !validColorSchemes[sb.ColorScheme] {
-		errs = append(errs, &ValidationError{
-			Field:   "status_bar.color_scheme",
-			Value:   sb.ColorScheme,
-			Message: "must be one of: default, gruvbox, tokyonight",
-		})
-	}
-
-	if len(errs) > 0 {
-		return errors.Join(errs...)
+		}
 	}
 	return nil
 }
 
-func validateColors(c *ColorsConfig) error {
+func validateKeybindings(kb *KeybindingsConfig) error {
 	var errs []error
 
-	validColors := map[string]bool{
-		"black":   true,
-		"red":     true,
-		"green":   true,
-		"yellow":  true,
-		"blue":    true,
-		"magenta": true,
-		"cyan":    true,
-		"white":   true,
-		"default": true,
+	// Validate mode
+	validModes := map[string]bool{
+		"chord": true,
+		"mixed": true,
+	}
+	if kb.Mode != "" && !validModes[kb.Mode] {
+		errs = append(errs, &ValidationError{
+			Field:   "keybindings.mode",
+			Value:   kb.Mode,
+			Message: "must be one of: chord, mixed",
+		})
 	}
 
-	colorFields := map[string]string{
-		"colors.selection":            c.Selection,
-		"colors.status_bar_bg":        c.StatusBarBg,
-		"colors.status_bar_fg":        c.StatusBarFg,
-		"colors.status_bar_active_bg": c.StatusBarActiveBg,
-		"colors.status_bar_active_fg": c.StatusBarActiveFg,
-	}
-
-	for field, value := range colorFields {
-		if value == "" {
-			continue
-		}
-
-		lowerValue := strings.ToLower(value)
-		if !validColors[lowerValue] && !isHexColor(value) {
+	// Validate prefix (must be single lowercase letter)
+	if kb.Prefix != "" {
+		if len(kb.Prefix) != 1 || !isLowerLetter(kb.Prefix[0]) {
 			errs = append(errs, &ValidationError{
-				Field:   field,
-				Value:   value,
-				Message: "must be a valid color name or hex code (#RRGGBB)",
+				Field:   "keybindings.prefix",
+				Value:   kb.Prefix,
+				Message: "must be a single lowercase letter (a-z)",
+			})
+		}
+	}
+
+	// Validate timeout
+	if kb.TimeoutMs < 0 {
+		errs = append(errs, &ValidationError{
+			Field:   "keybindings.timeout_ms",
+			Value:   kb.TimeoutMs,
+			Message: "must be non-negative",
+		})
+	}
+
+	// Validate chord bindings
+	for key, action := range kb.Chord {
+		if !isValidChordKey(key) {
+			errs = append(errs, &ValidationError{
+				Field:   fmt.Sprintf("keybindings.chord.%s", key),
+				Value:   key,
+				Message: "chord key must be a single lowercase letter (a-z)",
+			})
+		}
+		if !ValidActions[action] {
+			errs = append(errs, &ValidationError{
+				Field:   fmt.Sprintf("keybindings.chord.%s", key),
+				Value:   action,
+				Message: fmt.Sprintf("unknown action (valid: %s)", validActionsList()),
+			})
+		}
+	}
+
+	// Validate direct bindings
+	for keyCombo, action := range kb.Direct {
+		if err := validateKeyCombo(keyCombo); err != nil {
+			errs = append(errs, &ValidationError{
+				Field:   fmt.Sprintf("keybindings.direct.%s", keyCombo),
+				Value:   keyCombo,
+				Message: err.Error(),
+			})
+		}
+		if !ValidActions[action] {
+			errs = append(errs, &ValidationError{
+				Field:   fmt.Sprintf("keybindings.direct.%s", keyCombo),
+				Value:   action,
+				Message: fmt.Sprintf("unknown action (valid: %s)", validActionsList()),
 			})
 		}
 	}
@@ -173,34 +183,58 @@ func validateColors(c *ColorsConfig) error {
 	return nil
 }
 
-func validatePresets(p *PresetsConfig) error {
-	validPresets := map[string]bool{
-		"default": true,
+func isLowerLetter(c byte) bool {
+	return c >= 'a' && c <= 'z'
+}
+
+func isValidChordKey(key string) bool {
+	return len(key) == 1 && isLowerLetter(key[0])
+}
+
+func validateKeyCombo(combo string) error {
+	parts := strings.Split(strings.ToLower(combo), "+")
+	if len(parts) < 1 {
+		return fmt.Errorf("empty key combination")
 	}
 
-	if !validPresets[p.Active] {
-		return &ValidationError{
-			Field:   "presets.active",
-			Value:   p.Active,
-			Message: "must be: default",
+	keyPart := parts[len(parts)-1]
+	modifiers := parts[:len(parts)-1]
+
+	// Validate modifiers
+	validMods := map[string]bool{
+		"ctrl":  true,
+		"shift": true,
+		"alt":   true,
+	}
+	for _, mod := range modifiers {
+		if !validMods[mod] {
+			return fmt.Errorf("unknown modifier '%s' (valid: ctrl, shift, alt)", mod)
 		}
+	}
+
+	// Validate key
+	validSpecialKeys := map[string]bool{
+		"left": true, "right": true, "up": true, "down": true,
+		"home": true, "end": true, "pageup": true, "pagedown": true,
+		"tab": true, "enter": true, "escape": true, "backspace": true,
+		"delete": true, "insert": true, "space": true,
+	}
+
+	if len(keyPart) == 1 {
+		// Single character key
+		return nil
+	}
+	if !validSpecialKeys[keyPart] {
+		return fmt.Errorf("unknown key '%s'", keyPart)
 	}
 
 	return nil
 }
 
-// isHexColor checks if a string is a valid hex color.
-func isHexColor(s string) bool {
-	if len(s) != 7 || s[0] != '#' {
-		return false
+func validActionsList() string {
+	actions := make([]string, 0, len(ValidActions))
+	for action := range ValidActions {
+		actions = append(actions, action)
 	}
-
-	for i := 1; i < 7; i++ {
-		c := s[i]
-		if !((c >= '0' && c <= '9') || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F')) {
-			return false
-		}
-	}
-
-	return true
+	return strings.Join(actions, ", ")
 }

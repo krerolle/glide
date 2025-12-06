@@ -12,8 +12,6 @@ import (
 type GeneralConfig struct {
 	ScrollbackLines int    `yaml:"scrollback_lines"`
 	Shell           string `yaml:"shell"`
-	SessionDir      string `yaml:"session_dir"`
-	ColorMode       string `yaml:"color_mode"`
 	TermType        string `yaml:"term_type"`
 }
 
@@ -21,62 +19,27 @@ type GeneralConfig struct {
 type StatusBarConfig struct {
 	Position     string `yaml:"position"`
 	UseNerdFonts bool   `yaml:"use_nerd_fonts"`
-	ColorScheme  string `yaml:"color_scheme"`
 }
 
-// SessionConfig holds session persistence settings.
-type SessionConfig struct {
-	AutoSave    bool `yaml:"auto_save"`
-	AutoRestore bool `yaml:"auto_restore"`
-}
-
-// TabKeybindingsConfig holds tab-specific keybindings.
-type TabKeybindingsConfig struct {
-	NewTab    string `yaml:"new_tab"`
-	CloseTab  string `yaml:"close_tab"`
-	NextTab   string `yaml:"next_tab"`
-	PrevTab   string `yaml:"prev_tab"`
-	MoveLeft  string `yaml:"move_left"`
-	MoveRight string `yaml:"move_right"`
-	RenameTab string `yaml:"rename_tab"`
-}
-
-// ChordConfig holds chord-based keybinding settings.
-type ChordConfig struct {
-	Enabled bool   `yaml:"enabled"`
-	Prefix  string `yaml:"prefix"`
-	Timeout int    `yaml:"timeout_ms"`
-}
-
-// KeybindingsConfig holds keybinding mappings.
+// KeybindingsConfig holds keybinding configuration.
 type KeybindingsConfig struct {
-	Chord  ChordConfig          `yaml:"chord"`
-	Tabs   TabKeybindingsConfig `yaml:"tabs"`
-	Global map[string]string    `yaml:"global"`
-}
-
-// ColorsConfig holds color scheme settings.
-type ColorsConfig struct {
-	Selection         string `yaml:"selection"`
-	StatusBarBg       string `yaml:"status_bar_bg"`
-	StatusBarFg       string `yaml:"status_bar_fg"`
-	StatusBarActiveBg string `yaml:"status_bar_active_bg"`
-	StatusBarActiveFg string `yaml:"status_bar_active_fg"`
-}
-
-// PresetsConfig holds preset configuration.
-type PresetsConfig struct {
-	Active string `yaml:"active"`
+	// Mode: "chord" (prefix required for all) or "mixed" (chord + direct shortcuts)
+	Mode string `yaml:"mode"`
+	// Prefix: single letter for Ctrl+X prefix (e.g., "b" for Ctrl+B)
+	Prefix string `yaml:"prefix"`
+	// TimeoutMs: how long to wait for second key after prefix
+	TimeoutMs int `yaml:"timeout_ms"`
+	// Chord: prefix + key -> action mappings
+	Chord map[string]string `yaml:"chord"`
+	// Direct: modifier+key -> action mappings (only in "mixed" mode)
+	Direct map[string]string `yaml:"direct"`
 }
 
 // Config holds all application configuration.
 type Config struct {
 	General     GeneralConfig     `yaml:"general"`
 	StatusBar   StatusBarConfig   `yaml:"status_bar"`
-	Session     SessionConfig     `yaml:"session"`
 	Keybindings KeybindingsConfig `yaml:"keybindings"`
-	Colors      ColorsConfig      `yaml:"colors"`
-	Presets     PresetsConfig     `yaml:"presets"`
 }
 
 // Loader handles configuration loading and management.
@@ -121,6 +84,9 @@ func (l *Loader) LoadFrom(path string) (*Config, error) {
 	if err := yaml.Unmarshal(data, cfg); err != nil {
 		return nil, fmt.Errorf("failed to parse config file: %w", err)
 	}
+
+	// Merge with defaults (user values take precedence)
+	cfg = MergeWithDefaults(cfg)
 
 	if err := Validate(cfg); err != nil {
 		return nil, fmt.Errorf("invalid configuration: %w", err)

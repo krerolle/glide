@@ -92,31 +92,24 @@ var configShowCmd = &cobra.Command{
 		fmt.Printf("General:\n")
 		fmt.Printf("  scrollback_lines: %d\n", cfg.General.ScrollbackLines)
 		fmt.Printf("  shell: %s\n", cfg.General.Shell)
-		fmt.Printf("  session_dir: %s\n", cfg.General.SessionDir)
-		fmt.Printf("  color_mode: %s\n", cfg.General.ColorMode)
+		fmt.Printf("  term_type: %s\n", cfg.General.TermType)
 		fmt.Printf("\nStatus Bar:\n")
 		fmt.Printf("  position: %s\n", cfg.StatusBar.Position)
 		fmt.Printf("  use_nerd_fonts: %t\n", cfg.StatusBar.UseNerdFonts)
-		fmt.Printf("  color_scheme: %s\n", cfg.StatusBar.ColorScheme)
-		fmt.Printf("\nSession:\n")
-		fmt.Printf("  auto_save: %t\n", cfg.Session.AutoSave)
-		fmt.Printf("  auto_restore: %t\n", cfg.Session.AutoRestore)
-		fmt.Printf("\nColors:\n")
-		fmt.Printf("  selection: %s\n", cfg.Colors.Selection)
-		fmt.Printf("  status_bar_bg: %s\n", cfg.Colors.StatusBarBg)
-		fmt.Printf("  status_bar_fg: %s\n", cfg.Colors.StatusBarFg)
-		fmt.Printf("  status_bar_active_bg: %s\n", cfg.Colors.StatusBarActiveBg)
-		fmt.Printf("  status_bar_active_fg: %s\n", cfg.Colors.StatusBarActiveFg)
-		fmt.Printf("\nPresets:\n")
-		fmt.Printf("  active: %s\n", cfg.Presets.Active)
-		fmt.Printf("\nKeybindings (Tabs):\n")
-		fmt.Printf("  new_tab: %s\n", cfg.Keybindings.Tabs.NewTab)
-		fmt.Printf("  close_tab: %s\n", cfg.Keybindings.Tabs.CloseTab)
-		fmt.Printf("  next_tab: %s\n", cfg.Keybindings.Tabs.NextTab)
-		fmt.Printf("  prev_tab: %s\n", cfg.Keybindings.Tabs.PrevTab)
-		fmt.Printf("  move_left: %s\n", cfg.Keybindings.Tabs.MoveLeft)
-		fmt.Printf("  move_right: %s\n", cfg.Keybindings.Tabs.MoveRight)
-		fmt.Printf("  rename_tab: %s\n", cfg.Keybindings.Tabs.RenameTab)
+		fmt.Printf("\nKeybindings:\n")
+		fmt.Printf("  mode: %s\n", cfg.Keybindings.Mode)
+		fmt.Printf("  prefix: Ctrl+%s\n", cfg.Keybindings.Prefix)
+		fmt.Printf("  timeout_ms: %d\n", cfg.Keybindings.TimeoutMs)
+		fmt.Printf("  chord bindings:\n")
+		for key, action := range cfg.Keybindings.Chord {
+			fmt.Printf("    %s: %s\n", key, action)
+		}
+		if len(cfg.Keybindings.Direct) > 0 {
+			fmt.Printf("  direct bindings:\n")
+			for key, action := range cfg.Keybindings.Direct {
+				fmt.Printf("    %s: %s\n", key, action)
+			}
+		}
 
 		return nil
 	},
@@ -178,9 +171,9 @@ func runGlide(cmd *cobra.Command, args []string) error {
 	}
 	defer g.Close()
 
-	// Handle --restore flag or auto_restore config for session restoration
-	shouldRestore := restore || cfg.Session.AutoRestore
-	if shouldRestore {
+	// Handle --restore flag for session restoration
+	// Note: auto_restore config option was removed in config rework
+	if restore {
 		if err := g.RestoreSession(); err != nil {
 			// Session restore failed, continue with default (new tab)
 			// This is not fatal - just means no prior session existed

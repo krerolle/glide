@@ -1,94 +1,74 @@
-# Glide Configuration Example
-# Copy this file to ~/.config/glide/config.yaml
+# Glide Configuration
+# Location: ~/.config/glide/config.yaml
+#
+# All settings are optional. Missing values use sensible defaults.
+# Run `glide config show` to see current configuration.
 
 general:
-  # Number of lines to keep in scrollback buffer
-  scrollback_lines: 10000
-
-  # Shell to use (defaults to $SHELL)
+  # Shell to spawn (default: $SHELL or /bin/sh)
   shell: /usr/bin/zsh
 
-  # Directory to store session files
-  session_dir: ~/.local/share/glide/sessions
+  # Lines to keep in scrollback buffer (100-1000000)
+  scrollback_lines: 10000
 
-  # Color mode: auto, true, 256, 16, none
-  color_mode: auto
+  # TERM environment variable (default: xterm-256color)
+  term_type: xterm-256color
 
 status_bar:
-  # Position: top or bottom
+  # Position: "top" or "bottom"
   position: bottom
 
-  # Use Nerd Font icons (requires a Nerd Font)
+  # Use Nerd Font icons (requires a Nerd Font installed)
   use_nerd_fonts: true
 
-  # Color scheme: default, gruvbox, tokyonight
-  color_scheme: default
-
-session:
-  # Auto-save session on exit
-  auto_save: true
-
-  # Auto-restore last session on start
-  auto_restore: false
-
 keybindings:
-  tabs:
-    # Create new tab
-    new_tab: ctrl+t
+  # Input mode:
+  #   "chord" - All commands require prefix (default, like tmux/screen)
+  #   "mixed" - Chord commands + direct shortcuts without prefix
+  mode: chord
 
-    # Close current tab
-    close_tab: ctrl+w
+  # Chord prefix key (Ctrl + this letter)
+  # Examples: "b" = Ctrl+B (default), "a" = Ctrl+A (tmux style), "g" = Ctrl+G
+  prefix: b
 
-    # Navigate to next tab
-    next_tab: shift+right
+  # Timeout in ms to wait for second key after prefix (default: 500)
+  timeout_ms: 500
 
-    # Navigate to previous tab
-    prev_tab: shift+left
+  # Chord bindings: prefix + key -> action
+  # Default bindings shown below. Override or add your own.
+  chord:
+    t: new_tab          # Ctrl+B, T = New tab
+    x: close_tab        # Ctrl+B, X = Close current tab
+    q: quit             # Ctrl+B, Q = Quit Glide
+    n: next_tab         # Ctrl+B, N = Next tab
+    p: prev_tab         # Ctrl+B, P = Previous tab
+    h: move_tab_left    # Ctrl+B, H = Move tab left
+    l: move_tab_right   # Ctrl+B, L = Move tab right
+    u: scroll_page_up   # Ctrl+B, U = Scroll up one page
+    d: scroll_page_down # Ctrl+B, D = Scroll down one page
+    r: reload_config    # Ctrl+B, R = Reload this config file
 
-    # Move current tab left
-    move_left: ctrl+shift+left
+  # Direct bindings: only active in "mixed" mode
+  # Format: modifier+key: action
+  # Available modifiers: ctrl, shift, alt (can combine: ctrl+shift+x)
+  # Available keys: letters, numbers, and special keys (left, right, up, down,
+  #                 home, end, pageup, pagedown, tab, enter, escape, backspace)
+  #
+  # Example for mixed mode:
+  # direct:
+  #   ctrl+t: new_tab
+  #   ctrl+w: close_tab
+  #   shift+left: prev_tab
+  #   shift+right: next_tab
 
-    # Move current tab right
-    move_right: ctrl+shift+right
-
-    # Rename current tab
-    rename_tab: ctrl+r
-
-  global:
-    # Scroll page up
-    shift+pageup: scroll_page_up
-
-    # Scroll page down
-    shift+pagedown: scroll_page_down
-
-    # Scroll to top of scrollback
-    shift+home: scroll_top
-
-    # Scroll to bottom
-    shift+end: scroll_bottom
-
-    # Show help
-    ctrl+shift+?: show_help
-
-    # Save session manually
-    ctrl+shift+s: save_session
-
-colors:
-  # Selection highlight color
-  selection: blue
-
-  # Status bar background (hex or name)
-  status_bar_bg: "#282828"
-
-  # Status bar foreground (hex or name)
-  status_bar_fg: "#ebdbb2"
-
-  # Active tab background
-  status_bar_active_bg: "#458588"
-
-  # Active tab foreground
-  status_bar_active_fg: "#ffffff"
-
-presets:
-  # Active keybinding preset: default
-  active: default
+# Available actions:
+#   new_tab          - Create a new tab
+#   close_tab        - Close current tab
+#   quit             - Quit Glide
+#   next_tab         - Switch to next tab
+#   prev_tab         - Switch to previous tab
+#   move_tab_left    - Move current tab left
+#   move_tab_right   - Move current tab right
+#   scroll_page_up   - Scroll up one page
+#   scroll_page_down - Scroll down one page
+#   reload_config    - Reload configuration file

@@ -121,7 +121,8 @@ func New(opts Options) (*Gui, error) {
 		sessionName = "main"
 	}
 
-	sessionManager := session.NewManager(tabManager, cfg.General.SessionDir)
+	// Session manager - use default path since SessionDir was removed
+	sessionManager := session.NewManager(tabManager, defaultSessionDir())
 	sessionManager.SetSessionName(sessionName)
 
 	// Configure status bar from config
@@ -131,12 +132,6 @@ func New(opts Options) (*Gui, error) {
 	}
 
 	sbColors := statusbar.DefaultColors()
-	switch cfg.StatusBar.ColorScheme {
-	case "gruvbox":
-		sbColors = statusbar.GruvboxColors()
-	case "tokyonight":
-		sbColors = statusbar.TokyoNightColors()
-	}
 
 	sbConfig := statusbar.Config{
 		Position:     sbPosition,
@@ -146,26 +141,22 @@ func New(opts Options) (*Gui, error) {
 	}
 	sb := statusbar.New(screen, tabManager, sbConfig)
 
-	// Create chord handler for prefix-based keybindings
+	// Create chord handler from config
 	chordCfg := keybindings.DefaultChordConfig()
-	if cfg.Keybindings.Chord.Prefix != "" {
-		chordCfg.PrefixKey, chordCfg.PrefixRune, chordCfg.PrefixMod = keybindings.ParsePrefixString(cfg.Keybindings.Chord.Prefix)
+	if cfg.Keybindings.Prefix != "" {
+		chordCfg.PrefixKey, chordCfg.PrefixRune, chordCfg.PrefixMod = keybindings.ParsePrefixString("ctrl+" + cfg.Keybindings.Prefix)
 	}
-	if cfg.Keybindings.Chord.Timeout > 0 {
-		chordCfg.Timeout = time.Duration(cfg.Keybindings.Chord.Timeout) * time.Millisecond
+	if cfg.Keybindings.TimeoutMs > 0 {
+		chordCfg.Timeout = time.Duration(cfg.Keybindings.TimeoutMs) * time.Millisecond
 	}
 	chordHandler := keybindings.NewChordHandler(chordCfg)
 
-	// Register chord bindings
-	chordHandler.Bind('t', "new_tab", "New tab")
-	chordHandler.Bind('x', "close_tab", "Close tab")
-	chordHandler.Bind('q', "quit", "Quit Glide")
-	chordHandler.Bind('h', "move_tab_left", "Move tab left")
-	chordHandler.Bind('l', "move_tab_right", "Move tab right")
-	chordHandler.Bind('u', "scroll_page_up", "Scroll page up")
-	chordHandler.Bind('d', "scroll_page_down", "Scroll page down")
-	chordHandler.Bind('r', "reload_config", "Reload configuration")
-	// chordHandler.Bind('R', "rename_tab", "Rename tab") // TODO: not implemented yet
+	// Register chord bindings from config
+	for key, action := range cfg.Keybindings.Chord {
+		if len(key) == 1 {
+			chordHandler.Bind(rune(key[0]), action, action)
+		}
+	}
 
 	// Get the underlying TTY for OSC 52 clipboard operations
 	var osc52Writer *clipboard.OSC52Writer
@@ -1034,36 +1025,34 @@ func (g *Gui) drawStatusBar() {
 }
 
 // loadKeybindingsFromConfig loads keybindings from configuration.
+// This function is for the legacy registry system and will be removed
+// once all keybindings are handled by the chord handler.
 func loadKeybindingsFromConfig(registry *keybindings.Registry, cfg *config.Config) error {
-	// Tab keybindings from config
-	tabBindings := map[string]string{
-		cfg.Keybindings.Tabs.NewTab:    "new_tab",
-		cfg.Keybindings.Tabs.CloseTab:  "close_tab",
-		cfg.Keybindings.Tabs.NextTab:   "next_tab",
-		cfg.Keybindings.Tabs.PrevTab:   "prev_tab",
-		cfg.Keybindings.Tabs.MoveLeft:  "move_tab_left",
-		cfg.Keybindings.Tabs.MoveRight: "move_tab_right",
-		cfg.Keybindings.Tabs.RenameTab: "rename_tab",
-	}
-
-	for keyStr, action := range tabBindings {
-		if keyStr == "" {
-			continue
-		}
-		if err := registry.RegisterFromString(keyStr, keybindings.ModeGlobal, action, ""); err != nil {
-			return err
-		}
-	}
-
-	// Global keybindings from config
-	for keyStr, action := range cfg.Keybindings.Global {
-		if keyStr == "" {
-			continue
-		}
-		if err := registry.RegisterFromString(keyStr, keybindings.ModeGlobal, action, ""); err != nil {
-			return err
+	// Direct keybindings from config (only in "mixed" mode)
+	if cfg.Keybindings.Mode == "mixed" {
+		for keyStr, action := range cfg.Keybindings.Direct {
+			if keyStr == "" {
+				continue
+			}
+			if err := registry.RegisterFromString(keyStr, keybindings.ModeGlobal, action, ""); err != nil {
+				return err
+			}
 		}
 	}
 
 	return nil
+}
+
+// defaultSessionDir returns the default session directory.
+func defaultSessionDir() string {
+	if xdgData := os.Getenv("XDG_DATA_HOME"); xdgData != "" {
+		return xdgData + "/glide/sessions"
+	}
+
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return ".glide/sessions"
+	}
+
+	return home + "/.local/share/glide/sessions"
 }

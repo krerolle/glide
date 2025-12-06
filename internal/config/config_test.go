@@ -16,8 +16,9 @@ func TestDefault(t *testing.T) {
 
 	assert.Equal(t, 10000, cfg.General.ScrollbackLines)
 	assert.NotEmpty(t, cfg.General.Shell)
-	assert.Equal(t, "auto", cfg.General.ColorMode)
-	assert.Equal(t, "default", cfg.Presets.Active)
+	assert.Equal(t, "xterm-256color", cfg.General.TermType)
+	assert.Equal(t, "chord", cfg.Keybindings.Mode)
+	assert.Equal(t, "b", cfg.Keybindings.Prefix)
 }
 
 func TestValidate_ValidConfig(t *testing.T) {
@@ -35,39 +36,40 @@ func TestValidate_InvalidScrollbackLines(t *testing.T) {
 	assert.Contains(t, err.Error(), "scrollback_lines")
 }
 
-func TestValidate_InvalidColorMode(t *testing.T) {
+func TestValidate_InvalidMode(t *testing.T) {
 	cfg := Default()
-	cfg.General.ColorMode = "invalid"
+	cfg.Keybindings.Mode = "invalid"
 
 	err := Validate(cfg)
 	assert.Error(t, err)
-	assert.Contains(t, err.Error(), "color_mode")
+	assert.Contains(t, err.Error(), "mode")
 }
 
-func TestValidate_InvalidColor(t *testing.T) {
+func TestValidate_InvalidPrefix(t *testing.T) {
 	cfg := Default()
-	cfg.Colors.Selection = "invalid_color"
+	cfg.Keybindings.Prefix = "ab" // More than one character
 
 	err := Validate(cfg)
 	assert.Error(t, err)
-	assert.Contains(t, err.Error(), "selection")
+	assert.Contains(t, err.Error(), "prefix")
 }
 
-func TestValidate_ValidHexColor(t *testing.T) {
+func TestValidate_InvalidChordKey(t *testing.T) {
 	cfg := Default()
-	cfg.Colors.Selection = "#00FF00"
-
-	err := Validate(cfg)
-	assert.NoError(t, err)
-}
-
-func TestValidate_InvalidPreset(t *testing.T) {
-	cfg := Default()
-	cfg.Presets.Active = "unknown"
+	cfg.Keybindings.Chord["AB"] = "new_tab" // Invalid: more than one char
 
 	err := Validate(cfg)
 	assert.Error(t, err)
-	assert.Contains(t, err.Error(), "presets.active")
+	assert.Contains(t, err.Error(), "chord")
+}
+
+func TestValidate_UnknownAction(t *testing.T) {
+	cfg := Default()
+	cfg.Keybindings.Chord["z"] = "unknown_action"
+
+	err := Validate(cfg)
+	assert.Error(t, err)
+	assert.Contains(t, err.Error(), "unknown action")
 }
 
 func TestLoader_LoadFrom_NonExistent(t *testing.T) {
@@ -85,11 +87,11 @@ func TestLoader_LoadFrom_ValidYAML(t *testing.T) {
 	yamlContent := `
 general:
   scrollback_lines: 20000
-  color_mode: "256"
-colors:
-  selection: "blue"
-presets:
-  active: "default"
+keybindings:
+  mode: mixed
+  prefix: g
+  chord:
+    t: new_tab
 `
 	err := os.WriteFile(configPath, []byte(yamlContent), 0644)
 	require.NoError(t, err)
@@ -99,8 +101,9 @@ presets:
 
 	require.NoError(t, err)
 	assert.Equal(t, 20000, cfg.General.ScrollbackLines)
-	assert.Equal(t, "256", cfg.General.ColorMode)
-	assert.Equal(t, "blue", cfg.Colors.Selection)
+	assert.Equal(t, "mixed", cfg.Keybindings.Mode)
+	assert.Equal(t, "g", cfg.Keybindings.Prefix)
+	assert.Equal(t, "new_tab", cfg.Keybindings.Chord["t"])
 }
 
 func TestLoader_LoadFrom_InvalidYAML(t *testing.T) {
@@ -135,28 +138,27 @@ general:
 	assert.Contains(t, err.Error(), "invalid")
 }
 
-func TestIsHexColor(t *testing.T) {
-	tests := []struct {
-		input    string
-		expected bool
-	}{
-		{"#000000", true},
-		{"#FFFFFF", true},
-		{"#00ff00", true},
-		{"#123ABC", true},
-		{"000000", false},
-		{"#00000", false},
-		{"#0000000", false},
-		{"#GGGGGG", false},
-		{"", false},
-		{"red", false},
+func TestMergeWithDefaults(t *testing.T) {
+	cfg := &Config{
+		Keybindings: KeybindingsConfig{
+			Prefix: "g", // Override only prefix
+			Chord: map[string]string{
+				"z": "quit", // Add new binding
+			},
+		},
 	}
 
-	for _, tt := range tests {
-		t.Run(tt.input, func(t *testing.T) {
-			assert.Equal(t, tt.expected, isHexColor(tt.input))
-		})
-	}
+	merged := MergeWithDefaults(cfg)
+
+	// User override
+	assert.Equal(t, "g", merged.Keybindings.Prefix)
+	// New user binding
+	assert.Equal(t, "quit", merged.Keybindings.Chord["z"])
+	// Default preserved
+	assert.Equal(t, "new_tab", merged.Keybindings.Chord["t"])
+	// Default values filled in
+	assert.Equal(t, 10000, merged.General.ScrollbackLines)
+	assert.Equal(t, "chord", merged.Keybindings.Mode)
 }
 
 func TestLoader_GetConfigPath(t *testing.T) {
