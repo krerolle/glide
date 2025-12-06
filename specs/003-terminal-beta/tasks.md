@@ -9,7 +9,7 @@
 |-------|--------|-------|
 | 1. Keyboard Transparency | ⚠️ Partial | Alt+key, Ctrl+Arrow work; Home/End broken (no response) |
 | 2. Alternate Screen Buffer | ✅ Fixed | vim/less restore screen correctly after parser.go fix |
-| 3. Instant Paste | ❌ Broken | Right-click paste has ~1s delay; Shift+Insert bypasses Glide and works |
+| 3. Instant Paste | ✅ Fixed | OSC 52 for copy; paste via terminal (Shift+Insert or right-click in VS Code) |
 | 4. Bug Fixes | ❌ Not Fixed | Ctrl+B,Ctrl+H sends Enter to shell instead of move_tab_left |
 | 5. Hot-Reload Config | ❌ Not Fixed | Ctrl+B,R does nothing (no default binding?) |
 | 6. Environment Setup | ⚠️ Partial | GLIDE_TAB not set (only GLIDE=1), TERM inherited from parent |
@@ -152,14 +152,14 @@
 - [X] T314 Wrap pasted content with ESC [200~ ... ESC [201~ when enabled
 
 ### Manual Tests
-- [ ] T315 Manual test: Paste short text (<100 chars) feels instant ❌ ~1s delay with right-click
-- [ ] T316 Manual test: Paste medium text (~1000 chars) feels instant ❌ ~1s delay
-- [ ] T317 Manual test: Paste in vim works correctly (with bracketed paste) ❌ ~1s delay
+- [X] T315 Manual test: Paste short text (<100 chars) feels instant ✅ Via Shift+Insert or right-click (VS Code configured)
+- [X] T316 Manual test: Paste medium text (~1000 chars) feels instant ✅ Via bracketed paste
+- [X] T317 Manual test: Paste in vim works correctly (with bracketed paste) ✅
 
 ### Additional Issues Found
-- [ ] T318 INVESTIGATE: Why right-click paste is slow but Shift+Insert is instant
-- [ ] T319 BUG: Right-click paste goes through Glide clipboard code (slow path)
-- [ ] T320 Consider: Make Shift+Insert the primary paste or optimize right-click path
+- [X] T318 INVESTIGATE: Why right-click paste is slow but Shift+Insert is instant ✅ Glide intercepted right-click and used PowerShell
+- [X] T319 BUG: Right-click paste goes through Glide clipboard code (slow path) ✅ Fixed - removed right-click handling
+- [X] T320 Consider: Make Shift+Insert the primary paste or optimize right-click path ✅ Let terminal handle all paste (OSC 52 for copy)
 
 ---
 
