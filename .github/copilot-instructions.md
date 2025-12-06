@@ -27,7 +27,9 @@ When completing tasks from `specs/001-terminal-multiplexer/tasks.md`:
 1. Implement the task
 2. Run tests if applicable (`make test`)
 3. Commit with descriptive message
-4. Mark task as `[X]` in tasks.md
+4. **NEVER mark task as `[X]` without user's explicit confirmation**
+
+**CRITICAL RULE**: Manual validation tasks (marked with "Manual test:" prefix) can ONLY be marked complete by the user after they perform the test and confirm the result. The AI must NOT assume success based on code changes alone.
 
 ## Technical Stack
 

@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/creack/pty"
-	"golang.org/x/sys/unix"
 )
 
 // PTY wraps a pseudo-terminal for shell interaction.
@@ -69,30 +68,10 @@ func NewWithOptions(opts Options) (*PTY, error) {
 	cmd.Dir = cwd
 	cmd.Env = env
 
-	// Try to set up process group for signal handling
-	// This may fail in sandboxed environments (VS Code, containers)
-	cmd.SysProcAttr = &syscall.SysProcAttr{
-		Setpgid: true,
-	}
-
-	ptmx, err := pty.Start(cmd)
+	// Start PTY with login_tty setup (enables /dev/tty access for fzf, vim, etc.)
+	ptmx, err := startWithLoginTty(cmd)
 	if err != nil {
-		// Retry without Setpgid if it failed
-		cmd = exec.Command(opts.Shell)
-		cmd.Dir = cwd
-		cmd.Env = env
-		// No SysProcAttr this time
-		ptmx, err = pty.Start(cmd)
-		if err != nil {
-			return nil, fmt.Errorf("failed to start PTY: %w", err)
-		}
-	}
-
-	// Configure PTY for immediate input delivery (no buffering delay)
-	// This fixes fzf Ctrl+R delay by eliminating VTIME timeout
-	if err := configureRawMode(ptmx); err != nil {
-		// Non-fatal: log but continue (degraded performance but functional)
-		fmt.Fprintf(os.Stderr, "Warning: failed to configure PTY raw mode: %v\n", err)
+		return nil, fmt.Errorf("failed to start PTY: %w", err)
 	}
 
 	p := &PTY{
@@ -214,32 +193,6 @@ func (p *PTY) Resize(rows, cols uint16) error {
 
 	if err := pty.Setsize(p.ptmx, size); err != nil {
 		return fmt.Errorf("failed to resize PTY: %w", err)
-	}
-
-	return nil
-}
-
-// configureRawMode sets PTY to raw mode with immediate input delivery.
-// Sets VMIN=1, VTIME=0 to eliminate read timeout delays that affect fzf.
-func configureRawMode(ptmx *os.File) error {
-	fd := int(ptmx.Fd())
-
-	// Get current terminal attributes
-	termios, err := unix.IoctlGetTermios(fd, unix.TCGETS)
-	if err != nil {
-		return fmt.Errorf("failed to get termios: %w", err)
-	}
-
-	// Set raw mode with immediate delivery:
-	// - VMIN=1: Return as soon as 1 byte is available
-	// - VTIME=0: No inter-character timeout
-	// This eliminates the delay fzf experiences waiting for input
-	termios.Cc[unix.VMIN] = 1
-	termios.Cc[unix.VTIME] = 0
-
-	// Apply settings immediately (TCSANOW)
-	if err := unix.IoctlSetTermios(fd, unix.TCSETS, termios); err != nil {
-		return fmt.Errorf("failed to set termios: %w", err)
 	}
 
 	return nil

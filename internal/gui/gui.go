@@ -625,7 +625,8 @@ func (g *Gui) forwardKeyToPTY(key tcell.Key, r rune, mod tcell.ModMask) {
 	}
 
 	if len(data) > 0 {
-		tab.Write(data)
+		n, err := tab.Write(data)
+		debugLog("  -> wrote %d bytes to PTY (err=%v): %v", n, err, data)
 	}
 }
 

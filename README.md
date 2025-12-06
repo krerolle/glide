@@ -171,7 +171,7 @@ This beta release focuses on terminal transparency and reliability:
 
 From acceptance testing:
 - less scrolling: <100ms per action
-- vim restore: <1s full screen restoration  
+- vim restore: <1s full screen restoration
 - htop: zero artifacts over 10+ minute sessions
 - Ctrl+R: <10ms fzf UI display
 - Config reload: <1s with validation
