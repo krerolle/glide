@@ -23,8 +23,25 @@ type PTY struct {
 	pgid     bool // true if process group was set
 }
 
+// Options configures PTY creation.
+type Options struct {
+	Shell    string // Shell command to run
+	CWD      string // Working directory
+	TermType string // TERM environment variable (default: xterm-256color)
+	TabID    string // Tab ID for GLIDE_TAB environment variable
+}
+
 // New creates a new PTY running the specified shell in the given directory.
 func New(shell string, cwd string) (*PTY, error) {
+	return NewWithOptions(Options{
+		Shell: shell,
+		CWD:   cwd,
+	})
+}
+
+// NewWithOptions creates a new PTY with the specified options.
+func NewWithOptions(opts Options) (*PTY, error) {
+	cwd := opts.CWD
 	if cwd == "" {
 		var err error
 		cwd, err = os.Getwd()
@@ -33,13 +50,23 @@ func New(shell string, cwd string) (*PTY, error) {
 		}
 	}
 
-	cmd := exec.Command(shell)
-	cmd.Dir = cwd
-	cmd.Env = append(os.Environ(),
-		"TERM=xterm-256color",
+	termType := opts.TermType
+	if termType == "" {
+		termType = "xterm-256color"
+	}
+
+	env := append(os.Environ(),
+		"TERM="+termType,
 		"COLORTERM=truecolor",
 		"GLIDE=1",
 	)
+	if opts.TabID != "" {
+		env = append(env, "GLIDE_TAB="+opts.TabID)
+	}
+
+	cmd := exec.Command(opts.Shell)
+	cmd.Dir = cwd
+	cmd.Env = env
 
 	// Try to set up process group for signal handling
 	// This may fail in sandboxed environments (VS Code, containers)
@@ -50,13 +77,9 @@ func New(shell string, cwd string) (*PTY, error) {
 	ptmx, err := pty.Start(cmd)
 	if err != nil {
 		// Retry without Setpgid if it failed
-		cmd = exec.Command(shell)
+		cmd = exec.Command(opts.Shell)
 		cmd.Dir = cwd
-		cmd.Env = append(os.Environ(),
-			"TERM=xterm-256color",
-			"COLORTERM=truecolor",
-			"GLIDE=1",
-		)
+		cmd.Env = env
 		// No SysProcAttr this time
 		ptmx, err = pty.Start(cmd)
 		if err != nil {

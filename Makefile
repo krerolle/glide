@@ -1,4 +1,4 @@
-.PHONY: build test lint run clean fmt vet
+.PHONY: build test lint run clean fmt vet test-integration
 
 # Binary name
 BINARY_NAME=glide
@@ -29,6 +29,10 @@ run: build
 # Run all tests (requires -tags=tests build tag)
 test:
 	$(GOTEST) -tags=tests -v ./...
+
+# Run integration tests only (requires vim, less, fzf)
+test-integration:
+	$(GOTEST) -tags=tests -v ./tests/integration/...
 
 # Run tests with coverage (requires -tags=tests build tag)
 test-cover:

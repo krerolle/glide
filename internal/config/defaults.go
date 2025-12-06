@@ -10,6 +10,7 @@ func Default() *Config {
 			Shell:           defaultShell(),
 			SessionDir:      defaultSessionDir(),
 			ColorMode:       "auto",
+			TermType:        "xterm-256color",
 		},
 		StatusBar: StatusBarConfig{
 			Position:     "bottom",

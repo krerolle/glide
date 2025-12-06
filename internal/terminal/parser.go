@@ -164,9 +164,20 @@ func (p *ANSIParser) handleCSI(b byte) {
 	case b == ';':
 		p.pushParam()
 		p.state = stateCSIParam
+	case b == ':':
+		// Sub-parameter separator (used in modern SGR sequences like \e[4:3m)
+		// Treat as regular separator for now, ignore sub-params
+		p.pushParam()
+		p.state = stateCSIParam
 	case b == '?':
 		// Private mode marker for DEC sequences
 		p.privateMode = true
+		p.state = stateCSIParam
+	case b == '>' || b == '<' || b == '=' || b == '!':
+		// Other private mode markers, ignore but stay in CSI state
+		p.state = stateCSIParam
+	case b >= 0x20 && b <= 0x2F:
+		// Intermediate bytes (space to /), collect but ignore for now
 		p.state = stateCSIParam
 	case b >= 0x40 && b <= 0x7E:
 		// Final byte
@@ -243,13 +254,14 @@ func (p *ANSIParser) executeCSI(final byte) {
 	case 'P': // DCH - Delete characters
 		// TODO: Implement delete characters
 	case 'S': // SU - Scroll up
-		p.terminal.screen.ScrollUp(p.getParam(0, 1))
+		p.terminal.activeBuffer().ScrollUp(p.getParam(0, 1))
 	case 'T': // SD - Scroll down
-		p.terminal.screen.ScrollDown(p.getParam(0, 1))
+		p.terminal.activeBuffer().ScrollDown(p.getParam(0, 1))
 	case 'X': // ECH - Erase characters
 		n := p.getParam(0, 1)
+		buf := p.terminal.activeBuffer()
 		for i := 0; i < n && p.terminal.cursor.Col+i < p.terminal.width; i++ {
-			p.terminal.screen.SetCell(p.terminal.cursor.Col+i, p.terminal.cursor.Row, ' ', p.terminal.cursorStyle)
+			buf.SetCell(p.terminal.cursor.Col+i, p.terminal.cursor.Row, ' ', p.terminal.cursorStyle)
 		}
 	case 'd': // VPA - Line position absolute
 		row := p.getParam(0, 1) - 1

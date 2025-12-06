@@ -14,6 +14,7 @@ type GeneralConfig struct {
 	Shell           string `yaml:"shell"`
 	SessionDir      string `yaml:"session_dir"`
 	ColorMode       string `yaml:"color_mode"`
+	TermType        string `yaml:"term_type"`
 }
 
 // StatusBarConfig holds status bar settings.

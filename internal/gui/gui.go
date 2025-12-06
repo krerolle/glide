@@ -863,9 +863,13 @@ func (g *Gui) createNewTab() error {
 	term := terminal.NewTerminal(width, termHeight, g.config.General.ScrollbackLines)
 	g.terminals[tab.ID] = term
 
-	// Create PTY
-	shell := g.config.General.Shell
-	p, err := pty.New(shell, tab.CWD)
+	// Create PTY with options including tab ID and term type
+	p, err := pty.NewWithOptions(pty.Options{
+		Shell:    g.config.General.Shell,
+		CWD:      tab.CWD,
+		TermType: g.config.General.TermType,
+		TabID:    tab.ID,
+	})
 	if err != nil {
 		delete(g.terminals, tab.ID)
 		return fmt.Errorf("failed to create PTY: %w", err)

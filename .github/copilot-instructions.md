@@ -4,6 +4,13 @@
 
 Glide is a modern terminal multiplexer written in Go, inspired by Lazygit UI patterns.
 
+## AI Communication Guidelines
+
+**IMPORTANT**: When asking clarifying questions to the user:
+- Ask questions **one at a time**, waiting for a response before asking the next
+- This allows for focused, detailed answers and avoids overwhelming the user
+- Exception: Simple yes/no confirmations can be grouped if closely related
+
 ## Development Workflow
 
 ### Commit Policy

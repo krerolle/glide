@@ -7,13 +7,13 @@
 
 | Phase | Status | Notes |
 |-------|--------|-------|
-| 1. Keyboard Transparency | ✅ Done | Alt+key, Ctrl+Arrow, Home/End (from Alpha) |
-| 2. Alternate Screen Buffer | ✅ Done | vim/less restoration |
-| 3. Instant Paste | ✅ Done | win32yank support, bracketed paste |
-| 4. Bug Fixes | ✅ Done | T578 move_tab_left (Ctrl+H→Backspace) |
-| 5. Hot-Reload Config | ✅ Done | Ctrl+B,R |
-| 6. Environment Setup | ⏸️ Pending | GLIDE_TAB, term_type config |
-| 7. Integration Tests | ⏸️ Pending | vim, less, fzf tests |
+| 1. Keyboard Transparency | ⚠️ Partial | Alt+key, Ctrl+Arrow work; Home/End broken (no response) |
+| 2. Alternate Screen Buffer | ✅ Fixed | vim/less restore screen correctly after parser.go fix |
+| 3. Instant Paste | ❌ Broken | Right-click paste has ~1s delay; Shift+Insert bypasses Glide and works |
+| 4. Bug Fixes | ❌ Not Fixed | Ctrl+B,Ctrl+H sends Enter to shell instead of move_tab_left |
+| 5. Hot-Reload Config | ❌ Not Fixed | Ctrl+B,R does nothing (no default binding?) |
+| 6. Environment Setup | ⚠️ Partial | GLIDE_TAB not set (only GLIDE=1), TERM inherited from parent |
+| 7. Integration Tests | ✅ Updated | Tests now use Glide binary, graceful shutdown |
 
 ## Format: `[ID] [P?] Description`
 
@@ -57,13 +57,13 @@
 - [ ] T120 [P] Test Ctrl+Right → \x1b[1;5C
 
 ### Manual Tests
-- [ ] T121 Manual test: Alt+B moves back one word in zsh
-- [ ] T122 Manual test: Alt+F moves forward one word in zsh
-- [ ] T123 Manual test: Alt+Backspace deletes previous word
-- [ ] T124 Manual test: Ctrl+Left moves back one word
-- [ ] T125 Manual test: Ctrl+Right moves forward one word
-- [ ] T126 Manual test: Home moves to beginning of line
-- [ ] T127 Manual test: End moves to end of line
+- [X] T121 Manual test: Alt+B moves back one word in zsh ✅
+- [X] T122 Manual test: Alt+F moves forward one word in zsh ✅
+- [X] T123 Manual test: Alt+Backspace deletes previous word ✅
+- [X] T124 Manual test: Ctrl+Left moves back one word ✅
+- [X] T125 Manual test: Ctrl+Right moves forward one word ✅
+- [ ] T126 Manual test: Home moves to beginning of line ❌ No response
+- [ ] T127 Manual test: End moves to end of line ❌ No response
 
 ---
 
@@ -109,12 +109,19 @@
 - [X] T225 [P] Test scrollback disabled in alt mode
 
 ### Manual Tests
-- [ ] T226 Manual test: vim opens and displays correctly
-- [ ] T227 Manual test: :q in vim restores previous terminal content
-- [ ] T228 Manual test: less opens and displays correctly
-- [ ] T229 Manual test: q in less restores previous terminal content
-- [ ] T230 Manual test: git log with pager works correctly
-- [ ] T231 Manual test: htop displays and exits correctly
+- [X] T226 Manual test: vim opens and displays correctly ✅
+- [X] T227 Manual test: :q in vim restores previous terminal content ✅ Fixed with parser.go activeBuffer() patch
+- [X] T228 Manual test: less opens and displays correctly ✅
+- [X] T229 Manual test: q in less restores previous terminal content ✅ Fixed with same patch
+- [ ] T230 Manual test: git log with pager works correctly ❓ Not tested
+- [ ] T231 Manual test: htop displays and exits correctly ❓ Not retested
+
+### Additional Issues Found
+- [X] T232 BUG: Scroll up (u key) in less only updates top line, rest of screen frozen ✅ Fixed
+- [X] T233 BUG: LeaveAlternateScreen() not properly restoring main buffer content ✅ Fixed - parser.go used screen instead of activeBuffer()
+- [X] T234 INVESTIGATE: Why activeBuffer switch not working on CSI ?1049l ✅ Root cause: parser.go ScrollUp/ScrollDown/SetCell used p.terminal.screen directly
+- [X] T235 FIX: parser.go line 246-252 replaced p.terminal.screen with p.terminal.activeBuffer()
+- [X] T236 FIX: parser.go handleCSI() now handles ':' sub-parameter separator for modern SGR sequences
 
 ---
 
@@ -145,9 +152,14 @@
 - [X] T314 Wrap pasted content with ESC [200~ ... ESC [201~ when enabled
 
 ### Manual Tests
-- [ ] T315 Manual test: Paste short text (<100 chars) feels instant
-- [ ] T316 Manual test: Paste medium text (~1000 chars) feels instant
-- [ ] T317 Manual test: Paste in vim works correctly (with bracketed paste)
+- [ ] T315 Manual test: Paste short text (<100 chars) feels instant ❌ ~1s delay with right-click
+- [ ] T316 Manual test: Paste medium text (~1000 chars) feels instant ❌ ~1s delay
+- [ ] T317 Manual test: Paste in vim works correctly (with bracketed paste) ❌ ~1s delay
+
+### Additional Issues Found
+- [ ] T318 INVESTIGATE: Why right-click paste is slow but Shift+Insert is instant
+- [ ] T319 BUG: Right-click paste goes through Glide clipboard code (slow path)
+- [ ] T320 Consider: Make Shift+Insert the primary paste or optimize right-click path
 
 ---
 
@@ -158,9 +170,14 @@
 ### Fix T578: move_tab_left (Ctrl+B,Ctrl+H)
 - [X] T401 Add debug logging to trace Ctrl+H key event
 - [X] T402 Investigate if Ctrl+H sends KeyBackspace vs KeyRune 'h'
-- [X] T403 Update chord handler to recognize KeyBackspace in pending state as 'h'
-- [X] T404 Alternative: bind KeyCtrlH directly in chord handler
-- [ ] T405 Manual test: Ctrl+B,Ctrl+H moves tab left
+- [ ] T403 Update chord handler to recognize KeyBackspace in pending state as 'h' ❌ Not working
+- [ ] T404 Alternative: bind KeyCtrlH directly in chord handler ❌ Not working
+- [ ] T405 Manual test: Ctrl+B,Ctrl+H moves tab left ❌ Sends Enter + exit code 1
+
+### Additional Issues Found
+- [ ] T408 INVESTIGATE: Ctrl+B,Ctrl+H sends Enter to shell - chord not intercepted
+- [ ] T409 Test with different chord (e.g., Ctrl+B,L) to isolate if H-specific issue
+- [ ] T410 Check if pending chord state is properly maintained
 
 ### Update Alpha Tasks
 - [ ] T406 Mark T582 as "Not a bug" in 002-terminal-polish/tasks.md
@@ -178,8 +195,8 @@
 - [X] T503 Handle validation errors gracefully
 
 ### Keybinding
-- [X] T504 Add 'r' binding to chord handler: "reload_config"
-- [X] T505 Implement "reload_config" action in gui.go executeAction()
+- [ ] T504 Add 'r' binding to chord handler: "reload_config" ❌ Not in default bindings
+- [ ] T505 Implement "reload_config" action in gui.go executeAction() ❓ May exist but not bound
 
 ### Apply Config Changes
 - [X] T506 Create `applyConfig()` method in gui.go
@@ -189,9 +206,13 @@
 - [X] T510 Show "Config error: ..." in status bar on failure
 
 ### Manual Tests
-- [ ] T511 Manual test: Ctrl+B,R shows "Config reloaded"
-- [ ] T512 Manual test: Change prefix in config, reload, new prefix works
-- [ ] T513 Manual test: Invalid config shows error, doesn't crash
+- [ ] T511 Manual test: Ctrl+B,R shows "Config reloaded" ❌ Nothing happens
+- [ ] T512 Manual test: Change prefix in config, reload, new prefix works ❌ Not testable
+- [ ] T513 Manual test: Invalid config shows error, doesn't crash ❌ Not testable
+
+### Additional Issues Found
+- [ ] T514 INVESTIGATE: Check if 'r' binding exists in default config
+- [ ] T515 Add 'r' → reload_config to default keybindings if missing
 
 ---
 
@@ -200,13 +221,17 @@
 **Purpose**: Complete Phase 6 from Alpha
 
 ### GLIDE_TAB Environment
-- [ ] T601 Add GLIDE_TAB=<tab-id> to PTY spawn environment
-- [ ] T602 Manual test: echo $GLIDE_TAB shows tab ID
+- [ ] T601 Add GLIDE_TAB=<tab-id> to PTY spawn environment ❌ Not implemented (only GLIDE=1 exists)
+- [ ] T602 Manual test: echo $GLIDE_TAB shows tab ID ❌ Variable not set
+
+### Additional Issues Found
+- [ ] T607 INVESTIGATE: Verify PTY spawn code sets GLIDE_TAB
+- [ ] T608 Check if GLIDE=1 is intentional separate variable
 
 ### Configurable TERM Type
-- [ ] T603 Add `terminal.term_type` config option in config.go
-- [ ] T604 Default to "xterm-256color"
-- [ ] T605 Apply term_type in PTY spawn
+- [X] T603 Add `terminal.term_type` config option in config.go
+- [X] T604 Default to "xterm-256color"
+- [X] T605 Apply term_type in PTY spawn
 - [ ] T606 Manual test: Change term_type in config, verify with echo $TERM
 
 ---
@@ -216,32 +241,32 @@
 **Purpose**: Automated tests for vim, less, fzf
 
 ### Test Infrastructure
-- [ ] T701 Create `tests/integration/` directory
-- [ ] T702 Create `tests/integration/helpers_test.go` with GlideTestHarness
-- [ ] T703 Implement SendCommand(), WaitForPattern(), CaptureScreen() helpers
-- [ ] T704 Add test timeout handling
+- [X] T701 Create `tests/integration/` directory
+- [X] T702 Create `tests/integration/helpers_test.go` with GlideTestHarness
+- [X] T703 Implement SendCommand(), WaitForPattern(), CaptureScreen() helpers
+- [X] T704 Add test timeout handling
 
 ### vim Integration Test
-- [ ] T705 Create `tests/integration/vim_test.go`
-- [ ] T706 Test: vim opens correctly
-- [ ] T707 Test: :q exits and restores screen (no vim content visible)
-- [ ] T708 Test: :wq with temp file works
+- [X] T705 Create `tests/integration/vim_test.go`
+- [X] T706 Test: vim opens correctly
+- [X] T707 Test: :q exits and restores screen (no vim content visible)
+- [X] T708 Test: :wq with temp file works
 
 ### less Integration Test
-- [ ] T709 Create `tests/integration/less_test.go`
-- [ ] T710 Test: less opens with piped content
-- [ ] T711 Test: q exits and restores screen
-- [ ] T712 Test: j/k scrolling works
+- [X] T709 Create `tests/integration/less_test.go`
+- [X] T710 Test: less opens with piped content
+- [X] T711 Test: q exits and restores screen
+- [X] T712 Test: j/k scrolling works
 
 ### fzf Integration Test
-- [ ] T713 Create `tests/integration/fzf_test.go`
-- [ ] T714 Test: fzf displays options
-- [ ] T715 Test: typing filters results
-- [ ] T716 Test: Enter selects and exits
+- [X] T713 Create `tests/integration/fzf_test.go`
+- [X] T714 Test: fzf displays options
+- [X] T715 Test: typing filters results
+- [X] T716 Test: Enter selects and exits
 
 ### CI Integration
-- [ ] T717 Add integration tests to Makefile
-- [ ] T718 Ensure tests skip gracefully if vim/less/fzf not installed
+- [X] T717 Add integration tests to Makefile
+- [X] T718 Ensure tests skip gracefully if vim/less/fzf not installed
 
 ---
 
