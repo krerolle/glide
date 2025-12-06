@@ -338,6 +338,7 @@ func (t *Terminal) scrollRegionUp(n int) []*Line {
 }
 
 // scrollRegionDown scrolls the active buffer down within the current scroll region.
+// This is CSI T (SD - Scroll Down) - content moves down, blank lines appear at the top.
 func (t *Terminal) scrollRegionDown(n int) {
 	buf := t.activeBuffer()
 	top, bottom := t.scrollTop, t.scrollBottom

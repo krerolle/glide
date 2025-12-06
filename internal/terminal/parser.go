@@ -359,8 +359,8 @@ func (p *ANSIParser) executePrivateCSI(final byte) {
 // setPrivateMode sets or resets a private DEC mode.
 func (p *ANSIParser) setPrivateMode(mode int, set bool) {
 	switch mode {
-		case 1: // DECCKM - Application cursor keys
-			p.terminal.setCursorKeyMode(set)
+	case 1: // DECCKM - Application cursor keys
+		p.terminal.setCursorKeyMode(set)
 	case 7: // DECAWM - Auto-wrap mode
 		// TODO: Track auto-wrap mode
 	case 12: // Cursor blinking

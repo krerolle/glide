@@ -69,7 +69,7 @@ func TestHtopLineDrawing(t *testing.T) {
 	time.Sleep(1 * time.Second)
 
 	rawOutput := h.GetRawOutput()
-	
+
 	// Check for DEC Special character sequences (SO/SI or ESC(0/ESC(B)
 	hasDECSpecial := false
 	for i := 0; i < len(rawOutput)-2; i++ {
@@ -92,7 +92,7 @@ func TestHtopLineDrawing(t *testing.T) {
 	}
 
 	t.Logf("DEC Special character sequences detected in htop output")
-	
+
 	// Quit htop
 	h.SendCommand("q")
 	time.Sleep(200 * time.Millisecond)
@@ -108,16 +108,16 @@ func TestHtopBoxDrawingCharacters(t *testing.T) {
 	time.Sleep(1 * time.Second)
 
 	screen := h.CaptureScreen()
-	
+
 	// Check for Unicode box-drawing characters (rendered after DEC Special mapping)
 	hasBoxDrawing := strings.ContainsAny(screen, "─│┌┐└┘├┤┬┴┼")
-	
+
 	if !hasBoxDrawing {
 		t.Skip("Box-drawing characters not found (may render differently in test environment)")
 	}
 
 	t.Logf("Box-drawing characters detected in htop screen")
-	
+
 	// Quit htop
 	h.SendCommand("q")
 	time.Sleep(200 * time.Millisecond)
@@ -149,11 +149,11 @@ func TestHtopStabilityOver10Seconds(t *testing.T) {
 	}
 
 	screen := h.CaptureScreen()
-	
+
 	// Check for common corruption indicators
-	hasCorruption := strings.Contains(screen, "\x00") || 
+	hasCorruption := strings.Contains(screen, "\x00") ||
 		strings.Contains(screen, "\uFFFD") // Replacement character
-	
+
 	if hasCorruption {
 		t.Logf("screen output:\n%s", FormatOutput(screen))
 		t.Error("Detected character corruption in htop output")

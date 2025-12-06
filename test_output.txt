@@ -1,0 +1,408 @@
+go test -tags=tests -v ./...
+?   	github.com/glide-term/glide/cmd/glide	[no test files]
+=== RUN   TestOSC52Copy
+--- PASS: TestOSC52Copy (0.00s)
+=== RUN   TestOSC52CopyPrimary
+--- PASS: TestOSC52CopyPrimary (0.00s)
+=== RUN   TestOSC52CopyBoth
+--- PASS: TestOSC52CopyBoth (0.00s)
+=== RUN   TestOSC52Clear
+--- PASS: TestOSC52Clear (0.00s)
+=== RUN   TestOSC52EmptyText
+--- PASS: TestOSC52EmptyText (0.00s)
+=== RUN   TestOSC52Unicode
+--- PASS: TestOSC52Unicode (0.00s)
+PASS
+ok  	github.com/glide-term/glide/internal/clipboard	(cached)
+=== RUN   TestDefault
+--- PASS: TestDefault (0.00s)
+=== RUN   TestValidate_ValidConfig
+--- PASS: TestValidate_ValidConfig (0.00s)
+=== RUN   TestValidate_InvalidScrollbackLines
+--- PASS: TestValidate_InvalidScrollbackLines (0.00s)
+=== RUN   TestValidate_InvalidPrefix
+--- PASS: TestValidate_InvalidPrefix (0.00s)
+=== RUN   TestValidate_InvalidChordKey
+--- PASS: TestValidate_InvalidChordKey (0.00s)
+=== RUN   TestValidate_UnknownAction
+--- PASS: TestValidate_UnknownAction (0.00s)
+=== RUN   TestLoader_LoadFrom_NonExistent
+--- PASS: TestLoader_LoadFrom_NonExistent (0.00s)
+=== RUN   TestLoader_LoadFrom_ValidYAML
+--- PASS: TestLoader_LoadFrom_ValidYAML (0.00s)
+=== RUN   TestLoader_LoadFrom_InvalidYAML
+--- PASS: TestLoader_LoadFrom_InvalidYAML (0.00s)
+=== RUN   TestLoader_LoadFrom_InvalidConfig
+--- PASS: TestLoader_LoadFrom_InvalidConfig (0.00s)
+=== RUN   TestMergeWithDefaults
+--- PASS: TestMergeWithDefaults (0.00s)
+=== RUN   TestLoader_GetConfigPath
+--- PASS: TestLoader_GetConfigPath (0.00s)
+=== RUN   TestLoader_Current
+--- PASS: TestLoader_Current (0.00s)
+PASS
+ok  	github.com/glide-term/glide/internal/config	(cached)
+=== RUN   TestEncodeKeyWithModifiers
+=== RUN   TestEncodeKeyWithModifiers/Arrow_up_no_modifier
+=== RUN   TestEncodeKeyWithModifiers/Arrow_up_with_Ctrl_(modifier_5)
+=== RUN   TestEncodeKeyWithModifiers/Arrow_left_with_Ctrl_(Ctrl+Left)
+=== RUN   TestEncodeKeyWithModifiers/Arrow_right_with_Ctrl_(Ctrl+Right)
+=== RUN   TestEncodeKeyWithModifiers/Arrow_down_with_Shift_(modifier_2)
+=== RUN   TestEncodeKeyWithModifiers/Arrow_up_with_Alt_(modifier_3)
+=== RUN   TestEncodeKeyWithModifiers/Arrow_up_with_Ctrl+Shift_(modifier_6)
+=== RUN   TestEncodeKeyWithModifiers/Arrow_up_with_Ctrl+Alt_(modifier_7)
+=== RUN   TestEncodeKeyWithModifiers/Home_no_modifier
+=== RUN   TestEncodeKeyWithModifiers/Home_with_Ctrl
+=== RUN   TestEncodeKeyWithModifiers/End_no_modifier
+=== RUN   TestEncodeKeyWithModifiers/End_with_Ctrl
+=== RUN   TestEncodeKeyWithModifiers/PageUp_no_modifier
+=== RUN   TestEncodeKeyWithModifiers/PageUp_with_Ctrl
+=== RUN   TestEncodeKeyWithModifiers/Delete_with_Ctrl
+=== RUN   TestEncodeKeyWithModifiers/F5_no_modifier
+=== RUN   TestEncodeKeyWithModifiers/F5_with_Shift
+--- PASS: TestEncodeKeyWithModifiers (0.00s)
+    --- PASS: TestEncodeKeyWithModifiers/Arrow_up_no_modifier (0.00s)
+    --- PASS: TestEncodeKeyWithModifiers/Arrow_up_with_Ctrl_(modifier_5) (0.00s)
+    --- PASS: TestEncodeKeyWithModifiers/Arrow_left_with_Ctrl_(Ctrl+Left) (0.00s)
+    --- PASS: TestEncodeKeyWithModifiers/Arrow_right_with_Ctrl_(Ctrl+Right) (0.00s)
+    --- PASS: TestEncodeKeyWithModifiers/Arrow_down_with_Shift_(modifier_2) (0.00s)
+    --- PASS: TestEncodeKeyWithModifiers/Arrow_up_with_Alt_(modifier_3) (0.00s)
+    --- PASS: TestEncodeKeyWithModifiers/Arrow_up_with_Ctrl+Shift_(modifier_6) (0.00s)
+    --- PASS: TestEncodeKeyWithModifiers/Arrow_up_with_Ctrl+Alt_(modifier_7) (0.00s)
+    --- PASS: TestEncodeKeyWithModifiers/Home_no_modifier (0.00s)
+    --- PASS: TestEncodeKeyWithModifiers/Home_with_Ctrl (0.00s)
+    --- PASS: TestEncodeKeyWithModifiers/End_no_modifier (0.00s)
+    --- PASS: TestEncodeKeyWithModifiers/End_with_Ctrl (0.00s)
+    --- PASS: TestEncodeKeyWithModifiers/PageUp_no_modifier (0.00s)
+    --- PASS: TestEncodeKeyWithModifiers/PageUp_with_Ctrl (0.00s)
+    --- PASS: TestEncodeKeyWithModifiers/Delete_with_Ctrl (0.00s)
+    --- PASS: TestEncodeKeyWithModifiers/F5_no_modifier (0.00s)
+    --- PASS: TestEncodeKeyWithModifiers/F5_with_Shift (0.00s)
+=== RUN   TestAltKeySequences
+=== RUN   TestAltKeySequences/Alt+B_(move_back_word)
+=== RUN   TestAltKeySequences/Alt+F_(move_forward_word)
+=== RUN   TestAltKeySequences/Alt+D_(delete_word_forward)
+=== RUN   TestAltKeySequences/Alt+T_(transpose_words)
+=== RUN   TestAltKeySequences/Alt+._(insert_last_argument)
+=== RUN   TestAltKeySequences/Alt+U_(uppercase_word)
+=== RUN   TestAltKeySequences/Alt+L_(lowercase_word)
+=== RUN   TestAltKeySequences/Alt+C_(capitalize_word)
+--- PASS: TestAltKeySequences (0.00s)
+    --- PASS: TestAltKeySequences/Alt+B_(move_back_word) (0.00s)
+    --- PASS: TestAltKeySequences/Alt+F_(move_forward_word) (0.00s)
+    --- PASS: TestAltKeySequences/Alt+D_(delete_word_forward) (0.00s)
+    --- PASS: TestAltKeySequences/Alt+T_(transpose_words) (0.00s)
+    --- PASS: TestAltKeySequences/Alt+._(insert_last_argument) (0.00s)
+    --- PASS: TestAltKeySequences/Alt+U_(uppercase_word) (0.00s)
+    --- PASS: TestAltKeySequences/Alt+L_(lowercase_word) (0.00s)
+    --- PASS: TestAltKeySequences/Alt+C_(capitalize_word) (0.00s)
+=== RUN   TestAltBackspaceSequence
+--- PASS: TestAltBackspaceSequence (0.00s)
+=== RUN   TestCtrlArrowSequences
+=== RUN   TestCtrlArrowSequences/Ctrl+Left_→_ESC_[1;5D
+=== RUN   TestCtrlArrowSequences/Ctrl+Right_→_ESC_[1;5C
+=== RUN   TestCtrlArrowSequences/Ctrl+Up_→_ESC_[1;5A
+=== RUN   TestCtrlArrowSequences/Ctrl+Down_→_ESC_[1;5B
+--- PASS: TestCtrlArrowSequences (0.00s)
+    --- PASS: TestCtrlArrowSequences/Ctrl+Left_→_ESC_[1;5D (0.00s)
+    --- PASS: TestCtrlArrowSequences/Ctrl+Right_→_ESC_[1;5C (0.00s)
+    --- PASS: TestCtrlArrowSequences/Ctrl+Up_→_ESC_[1;5A (0.00s)
+    --- PASS: TestCtrlArrowSequences/Ctrl+Down_→_ESC_[1;5B (0.00s)
+PASS
+ok  	github.com/glide-term/glide/internal/gui	(cached)
+=== RUN   TestParser_ParseSimpleKey
+=== RUN   TestParser_ParseSimpleKey/a
+=== RUN   TestParser_ParseSimpleKey/z
+=== RUN   TestParser_ParseSimpleKey/1
+=== RUN   TestParser_ParseSimpleKey//
+--- PASS: TestParser_ParseSimpleKey (0.00s)
+    --- PASS: TestParser_ParseSimpleKey/a (0.00s)
+    --- PASS: TestParser_ParseSimpleKey/z (0.00s)
+    --- PASS: TestParser_ParseSimpleKey/1 (0.00s)
+    --- PASS: TestParser_ParseSimpleKey// (0.00s)
+=== RUN   TestParser_ParseModifiers
+=== RUN   TestParser_ParseModifiers/ctrl+a
+=== RUN   TestParser_ParseModifiers/alt+a
+=== RUN   TestParser_ParseModifiers/ctrl+alt+a
+--- PASS: TestParser_ParseModifiers (0.00s)
+    --- PASS: TestParser_ParseModifiers/ctrl+a (0.00s)
+    --- PASS: TestParser_ParseModifiers/alt+a (0.00s)
+    --- PASS: TestParser_ParseModifiers/ctrl+alt+a (0.00s)
+=== RUN   TestParser_ParseSpecialKeys
+=== RUN   TestParser_ParseSpecialKeys/escape
+=== RUN   TestParser_ParseSpecialKeys/enter
+=== RUN   TestParser_ParseSpecialKeys/tab
+=== RUN   TestParser_ParseSpecialKeys/backspace
+=== RUN   TestParser_ParseSpecialKeys/up
+=== RUN   TestParser_ParseSpecialKeys/down
+=== RUN   TestParser_ParseSpecialKeys/left
+=== RUN   TestParser_ParseSpecialKeys/right
+=== RUN   TestParser_ParseSpecialKeys/pageup
+=== RUN   TestParser_ParseSpecialKeys/pagedown
+=== RUN   TestParser_ParseSpecialKeys/f1
+=== RUN   TestParser_ParseSpecialKeys/f12
+--- PASS: TestParser_ParseSpecialKeys (0.00s)
+    --- PASS: TestParser_ParseSpecialKeys/escape (0.00s)
+    --- PASS: TestParser_ParseSpecialKeys/enter (0.00s)
+    --- PASS: TestParser_ParseSpecialKeys/tab (0.00s)
+    --- PASS: TestParser_ParseSpecialKeys/backspace (0.00s)
+    --- PASS: TestParser_ParseSpecialKeys/up (0.00s)
+    --- PASS: TestParser_ParseSpecialKeys/down (0.00s)
+    --- PASS: TestParser_ParseSpecialKeys/left (0.00s)
+    --- PASS: TestParser_ParseSpecialKeys/right (0.00s)
+    --- PASS: TestParser_ParseSpecialKeys/pageup (0.00s)
+    --- PASS: TestParser_ParseSpecialKeys/pagedown (0.00s)
+    --- PASS: TestParser_ParseSpecialKeys/f1 (0.00s)
+    --- PASS: TestParser_ParseSpecialKeys/f12 (0.00s)
+=== RUN   TestParser_ParseSequence
+--- PASS: TestParser_ParseSequence (0.00s)
+=== RUN   TestParser_ParseEmpty
+--- PASS: TestParser_ParseEmpty (0.00s)
+=== RUN   TestParser_Format
+--- PASS: TestParser_Format (0.00s)
+=== RUN   TestRegistry_RegisterAndLookup
+--- PASS: TestRegistry_RegisterAndLookup (0.00s)
+=== RUN   TestRegistry_LookupNotFound
+--- PASS: TestRegistry_LookupNotFound (0.00s)
+=== RUN   TestRegistry_RegisterFromString
+--- PASS: TestRegistry_RegisterFromString (0.00s)
+=== RUN   TestRegistry_Unregister
+--- PASS: TestRegistry_Unregister (0.00s)
+=== RUN   TestRegistry_GetAll
+--- PASS: TestRegistry_GetAll (0.00s)
+=== RUN   TestRegistry_GetByMode
+--- PASS: TestRegistry_GetByMode (0.00s)
+=== RUN   TestRegistry_Clear
+--- PASS: TestRegistry_Clear (0.00s)
+=== RUN   TestRegistry_LoadPreset
+--- PASS: TestRegistry_LoadPreset (0.00s)
+=== RUN   TestRegistry_LoadPreset_Unknown
+--- PASS: TestRegistry_LoadPreset_Unknown (0.00s)
+=== RUN   TestMode_String
+--- PASS: TestMode_String (0.00s)
+=== RUN   TestKey_String
+--- PASS: TestKey_String (0.00s)
+=== RUN   TestGetPresetNames
+--- PASS: TestGetPresetNames (0.00s)
+PASS
+ok  	github.com/glide-term/glide/internal/keybindings	(cached)
+=== RUN   TestSpawner_Spawn
+--- PASS: TestSpawner_Spawn (0.00s)
+=== RUN   TestSpawner_Resize
+--- PASS: TestSpawner_Resize (0.00s)
+=== RUN   TestSpawner_Spawn_InvalidShell
+--- PASS: TestSpawner_Spawn_InvalidShell (0.00s)
+=== RUN   TestShell_WriteRead
+--- PASS: TestShell_WriteRead (0.10s)
+=== RUN   TestShell_Close
+--- PASS: TestShell_Close (0.00s)
+=== RUN   TestShell_Resize
+--- PASS: TestShell_Resize (0.00s)
+=== RUN   TestShell_PTY
+--- PASS: TestShell_PTY (0.00s)
+PASS
+ok  	github.com/glide-term/glide/internal/pty	(cached)
+?   	github.com/glide-term/glide/internal/session	[no test files]
+?   	github.com/glide-term/glide/internal/statusbar	[no test files]
+?   	github.com/glide-term/glide/internal/tabs	[no test files]
+=== RUN   TestScrollRegionDownDetailed
+=== RUN   TestScrollRegionDownDetailed/scrollRegionDown_preserves_all_lines_correctly
+    scroll_region_test.go:56: 
+        	Error Trace:	/home/rrerolle/dev/glide/internal/terminal/scroll_region_test.go:56
+        	Error:      	Should be true
+        	Test:       	TestScrollRegionDownDetailed/scrollRegionDown_preserves_all_lines_correctly
+        	Messages:   	Line 2 should be blank after scroll down
+    scroll_region_test.go:57: 
+        	Error Trace:	/home/rrerolle/dev/glide/internal/terminal/scroll_region_test.go:57
+        	Error:      	Should be true
+        	Test:       	TestScrollRegionDownDetailed/scrollRegionDown_preserves_all_lines_correctly
+        	Messages:   	Line 3 should be blank after scroll down
+    scroll_region_test.go:60: 
+        	Error Trace:	/home/rrerolle/dev/glide/internal/terminal/scroll_region_test.go:60
+        	Error:      	Not equal: 
+        	            	expected: "AAAAA"
+        	            	actual  : "EEEEE"
+        	            	
+        	            	Diff:
+        	            	--- Expected
+        	            	+++ Actual
+        	            	@@ -1 +1 @@
+        	            	-AAAAA
+        	            	+EEEEE
+        	Test:       	TestScrollRegionDownDetailed/scrollRegionDown_preserves_all_lines_correctly
+        	Messages:   	Line 4 should contain old line 2 content
+    scroll_region_test.go:61: 
+        	Error Trace:	/home/rrerolle/dev/glide/internal/terminal/scroll_region_test.go:61
+        	Error:      	Not equal: 
+        	            	expected: "BBBBB"
+        	            	actual  : "FFFFF"
+        	            	
+        	            	Diff:
+        	            	--- Expected
+        	            	+++ Actual
+        	            	@@ -1 +1 @@
+        	            	-BBBBB
+        	            	+FFFFF
+        	Test:       	TestScrollRegionDownDetailed/scrollRegionDown_preserves_all_lines_correctly
+        	Messages:   	Line 5 should contain old line 3 content
+    scroll_region_test.go:62: 
+        	Error Trace:	/home/rrerolle/dev/glide/internal/terminal/scroll_region_test.go:62
+        	Error:      	Not equal: 
+        	            	expected: "CCCCC"
+        	            	actual  : "     "
+        	            	
+        	            	Diff:
+        	            	--- Expected
+        	            	+++ Actual
+        	            	@@ -1 +1 @@
+        	            	-CCCCC
+        	            	+     
+        	Test:       	TestScrollRegionDownDetailed/scrollRegionDown_preserves_all_lines_correctly
+        	Messages:   	Line 6 should contain old line 4 content
+    scroll_region_test.go:63: 
+        	Error Trace:	/home/rrerolle/dev/glide/internal/terminal/scroll_region_test.go:63
+        	Error:      	Not equal: 
+        	            	expected: "DDDDD"
+        	            	actual  : "     "
+        	            	
+        	            	Diff:
+        	            	--- Expected
+        	            	+++ Actual
+        	            	@@ -1 +1 @@
+        	            	-DDDDD
+        	            	+     
+        	Test:       	TestScrollRegionDownDetailed/scrollRegionDown_preserves_all_lines_correctly
+        	Messages:   	Line 7 should contain old line 5 content
+=== RUN   TestScrollRegionDownDetailed/scrollRegionDown_by_1_line
+    scroll_region_test.go:88: 
+        	Error Trace:	/home/rrerolle/dev/glide/internal/terminal/scroll_region_test.go:88
+        	Error:      	Should be true
+        	Test:       	TestScrollRegionDownDetailed/scrollRegionDown_by_1_line
+        	Messages:   	Line 0 should be blank
+    scroll_region_test.go:89: 
+        	Error Trace:	/home/rrerolle/dev/glide/internal/terminal/scroll_region_test.go:89
+        	Error:      	Not equal: 
+        	            	expected: 49
+        	            	actual  : 51
+        	Test:       	TestScrollRegionDownDetailed/scrollRegionDown_by_1_line
+    scroll_region_test.go:90: 
+        	Error Trace:	/home/rrerolle/dev/glide/internal/terminal/scroll_region_test.go:90
+        	Error:      	Not equal: 
+        	            	expected: 50
+        	            	actual  : 52
+        	Test:       	TestScrollRegionDownDetailed/scrollRegionDown_by_1_line
+    scroll_region_test.go:91: 
+        	Error Trace:	/home/rrerolle/dev/glide/internal/terminal/scroll_region_test.go:91
+        	Error:      	Not equal: 
+        	            	expected: 51
+        	            	actual  : 53
+        	Test:       	TestScrollRegionDownDetailed/scrollRegionDown_by_1_line
+    scroll_region_test.go:92: 
+        	Error Trace:	/home/rrerolle/dev/glide/internal/terminal/scroll_region_test.go:92
+        	Error:      	Not equal: 
+        	            	expected: 52
+        	            	actual  : 32
+        	Test:       	TestScrollRegionDownDetailed/scrollRegionDown_by_1_line
+=== RUN   TestScrollRegionDownDetailed/scrollRegionDown_at_small_region_(lines_5-6)
+    scroll_region_test.go:111: 
+        	Error Trace:	/home/rrerolle/dev/glide/internal/terminal/scroll_region_test.go:111
+        	Error:      	Should be true
+        	Test:       	TestScrollRegionDownDetailed/scrollRegionDown_at_small_region_(lines_5-6)
+        	Messages:   	Line 5 should be blank
+    scroll_region_test.go:112: 
+        	Error Trace:	/home/rrerolle/dev/glide/internal/terminal/scroll_region_test.go:112
+        	Error:      	Not equal: 
+        	            	expected: 88
+        	            	actual  : 32
+        	Test:       	TestScrollRegionDownDetailed/scrollRegionDown_at_small_region_(lines_5-6)
+--- FAIL: TestScrollRegionDownDetailed (0.00s)
+    --- FAIL: TestScrollRegionDownDetailed/scrollRegionDown_preserves_all_lines_correctly (0.00s)
+    --- FAIL: TestScrollRegionDownDetailed/scrollRegionDown_by_1_line (0.00s)
+    --- FAIL: TestScrollRegionDownDetailed/scrollRegionDown_at_small_region_(lines_5-6) (0.00s)
+=== RUN   TestNewTerminal
+--- PASS: TestNewTerminal (0.00s)
+=== RUN   TestAlternateScreenBuffer
+=== RUN   TestAlternateScreenBuffer/initial_state_is_main_buffer
+=== RUN   TestAlternateScreenBuffer/enter_alternate_screen
+=== RUN   TestAlternateScreenBuffer/leave_alternate_screen
+--- PASS: TestAlternateScreenBuffer (0.00s)
+    --- PASS: TestAlternateScreenBuffer/initial_state_is_main_buffer (0.00s)
+    --- PASS: TestAlternateScreenBuffer/enter_alternate_screen (0.00s)
+    --- PASS: TestAlternateScreenBuffer/leave_alternate_screen (0.00s)
+=== RUN   TestAlternateBufferIsolation
+--- PASS: TestAlternateBufferIsolation (0.00s)
+=== RUN   TestCursorSaveRestore
+--- PASS: TestCursorSaveRestore (0.00s)
+=== RUN   TestBracketedPasteMode
+=== RUN   TestBracketedPasteMode/initially_disabled
+=== RUN   TestBracketedPasteMode/can_enable
+=== RUN   TestBracketedPasteMode/can_disable
+--- PASS: TestBracketedPasteMode (0.00s)
+    --- PASS: TestBracketedPasteMode/initially_disabled (0.00s)
+    --- PASS: TestBracketedPasteMode/can_enable (0.00s)
+    --- PASS: TestBracketedPasteMode/can_disable (0.00s)
+=== RUN   TestPrivateModeSequences
+=== RUN   TestPrivateModeSequences/CSI_?1049h_enters_alternate_screen
+=== RUN   TestPrivateModeSequences/CSI_?1049l_leaves_alternate_screen
+=== RUN   TestPrivateModeSequences/CSI_?2004h_enables_bracketed_paste
+=== RUN   TestPrivateModeSequences/CSI_?2004l_disables_bracketed_paste
+--- PASS: TestPrivateModeSequences (0.00s)
+    --- PASS: TestPrivateModeSequences/CSI_?1049h_enters_alternate_screen (0.00s)
+    --- PASS: TestPrivateModeSequences/CSI_?1049l_leaves_alternate_screen (0.00s)
+    --- PASS: TestPrivateModeSequences/CSI_?2004h_enables_bracketed_paste (0.00s)
+    --- PASS: TestPrivateModeSequences/CSI_?2004l_disables_bracketed_paste (0.00s)
+=== RUN   TestAltBufferResize
+--- PASS: TestAltBufferResize (0.00s)
+=== RUN   TestDECSpecialCharacterMapping
+=== RUN   TestDECSpecialCharacterMapping/SO_(0x0E)_enables_DEC_Special
+=== RUN   TestDECSpecialCharacterMapping/SI_(0x0F)_disables_DEC_Special
+=== RUN   TestDECSpecialCharacterMapping/DEC_Special_maps_q_to_horizontal_line
+=== RUN   TestDECSpecialCharacterMapping/DEC_Special_maps_x_to_vertical_line
+=== RUN   TestDECSpecialCharacterMapping/ESC(0_enables_DEC_Special_via_charset
+=== RUN   TestDECSpecialCharacterMapping/ESC(B_disables_DEC_Special_via_charset
+--- PASS: TestDECSpecialCharacterMapping (0.00s)
+    --- PASS: TestDECSpecialCharacterMapping/SO_(0x0E)_enables_DEC_Special (0.00s)
+    --- PASS: TestDECSpecialCharacterMapping/SI_(0x0F)_disables_DEC_Special (0.00s)
+    --- PASS: TestDECSpecialCharacterMapping/DEC_Special_maps_q_to_horizontal_line (0.00s)
+    --- PASS: TestDECSpecialCharacterMapping/DEC_Special_maps_x_to_vertical_line (0.00s)
+    --- PASS: TestDECSpecialCharacterMapping/ESC(0_enables_DEC_Special_via_charset (0.00s)
+    --- PASS: TestDECSpecialCharacterMapping/ESC(B_disables_DEC_Special_via_charset (0.00s)
+=== RUN   TestScrollRegionBoundsValidation
+=== RUN   TestScrollRegionBoundsValidation/DECSTBM_with_top_>_bottom_resets_to_full_screen
+=== RUN   TestScrollRegionBoundsValidation/DECSTBM_clamps_top_to_valid_range
+=== RUN   TestScrollRegionBoundsValidation/DECSTBM_clamps_bottom_to_screen_height
+=== RUN   TestScrollRegionBoundsValidation/DECSTBM_with_small_region_(5,6)
+--- PASS: TestScrollRegionBoundsValidation (0.00s)
+    --- PASS: TestScrollRegionBoundsValidation/DECSTBM_with_top_>_bottom_resets_to_full_screen (0.00s)
+    --- PASS: TestScrollRegionBoundsValidation/DECSTBM_clamps_top_to_valid_range (0.00s)
+    --- PASS: TestScrollRegionBoundsValidation/DECSTBM_clamps_bottom_to_screen_height (0.00s)
+    --- PASS: TestScrollRegionBoundsValidation/DECSTBM_with_small_region_(5,6) (0.00s)
+=== RUN   TestBidirectionalScrolling
+=== RUN   TestBidirectionalScrolling/scrollRegionUp_shifts_lines_within_region
+=== RUN   TestBidirectionalScrolling/scrollRegionDown_shifts_lines_within_region
+=== RUN   TestBidirectionalScrolling/scrolled-off_lines_append_to_scrollback_from_main_buffer
+--- PASS: TestBidirectionalScrolling (0.00s)
+    --- PASS: TestBidirectionalScrolling/scrollRegionUp_shifts_lines_within_region (0.00s)
+    --- PASS: TestBidirectionalScrolling/scrollRegionDown_shifts_lines_within_region (0.00s)
+    --- PASS: TestBidirectionalScrolling/scrolled-off_lines_append_to_scrollback_from_main_buffer (0.00s)
+=== RUN   TestAlternateScreenRestore
+=== RUN   TestAlternateScreenRestore/leaveAlternateScreen_restores_cursor_position
+=== RUN   TestAlternateScreenRestore/main_buffer_untouched_during_alternate_screen
+=== RUN   TestAlternateScreenRestore/rapid_enter/leave_alternate_screen
+=== RUN   TestAlternateScreenRestore/resize_during_alternate_screen
+--- PASS: TestAlternateScreenRestore (0.00s)
+    --- PASS: TestAlternateScreenRestore/leaveAlternateScreen_restores_cursor_position (0.00s)
+    --- PASS: TestAlternateScreenRestore/main_buffer_untouched_during_alternate_screen (0.00s)
+    --- PASS: TestAlternateScreenRestore/rapid_enter/leave_alternate_screen (0.00s)
+    --- PASS: TestAlternateScreenRestore/resize_during_alternate_screen (0.00s)
+=== RUN   TestScrollbackDisabledInAlternateScreen
+=== RUN   TestScrollbackDisabledInAlternateScreen/ScrollUp_no-ops_when_usingAltBuffer
+=== RUN   TestScrollbackDisabledInAlternateScreen/ScrollDown_no-ops_when_usingAltBuffer
+=== RUN   TestScrollbackDisabledInAlternateScreen/scrollRegionUp_does_not_append_to_scrollback_in_alt_mode
+--- PASS: TestScrollbackDisabledInAlternateScreen (0.00s)
+    --- PASS: TestScrollbackDisabledInAlternateScreen/ScrollUp_no-ops_when_usingAltBuffer (0.00s)
+    --- PASS: TestScrollbackDisabledInAlternateScreen/ScrollDown_no-ops_when_usingAltBuffer (0.00s)
+    --- PASS: TestScrollbackDisabledInAlternateScreen/scrollRegionUp_does_not_append_to_scrollback_in_alt_mode (0.00s)
+FAIL
+FAIL	github.com/glide-term/glide/internal/terminal	0.019s
+?   	github.com/glide-term/glide/specs/001-terminal-multiplexer/contracts	[no test files]

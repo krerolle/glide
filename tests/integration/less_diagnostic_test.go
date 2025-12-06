@@ -34,7 +34,7 @@ func TestLessAlternateScreenInitialization(t *testing.T) {
 	hasAltScreenOld := false
 	for i := 0; i < len(rawOutput)-7; i++ {
 		if rawOutput[i] == 0x1b && rawOutput[i+1] == '[' && rawOutput[i+2] == '?' {
-			seq := string(rawOutput[i : min(i+15, len(rawOutput))])
+			seq := string(rawOutput[i:min(i+15, len(rawOutput))])
 			if strings.Contains(seq, "1049h") || strings.Contains(seq, "?1049h") {
 				hasAltScreen = true
 				t.Logf("Found alternate screen sequence: %q", seq[:min(15, len(seq))])
@@ -87,7 +87,7 @@ func TestLessBasicKeyInput(t *testing.T) {
 
 	output1 := h.GetRawOutput()
 	t.Logf("After 'j': received %d bytes", len(output1))
-	
+
 	// After pressing 'j', less should scroll down and we should see Line 2
 	if bytes.Contains(output1, []byte("Line 2")) {
 		t.Log("✓ 'j' command worked - screen updated")
@@ -103,7 +103,7 @@ func TestLessBasicKeyInput(t *testing.T) {
 
 	output2 := h.GetRawOutput()
 	t.Logf("After 'k': received %d bytes", len(output2))
-	
+
 	if len(output2) > 0 {
 		t.Log("✓ 'k' command triggered output")
 	} else {
@@ -146,7 +146,7 @@ func TestLessArrowKeySequences(t *testing.T) {
 
 	outputUp := h.GetRawOutput()
 	t.Logf("After UP arrow: received %d bytes", len(outputUp))
-	
+
 	if len(outputUp) > 0 {
 		t.Log("✓ UP arrow triggered output")
 	} else {
@@ -160,7 +160,7 @@ func TestLessArrowKeySequences(t *testing.T) {
 
 	outputDown := h.GetRawOutput()
 	t.Logf("After DOWN arrow: received %d bytes", len(outputDown))
-	
+
 	if len(outputDown) > 0 {
 		t.Log("✓ DOWN arrow triggered output")
 	} else {

@@ -242,7 +242,7 @@ func TestAlternateScreenRestore(t *testing.T) {
 		term.Write([]byte("\x1b[?1049h"))
 		term.Write([]byte("AltScreen"))
 		term.Write([]byte("\x1b[?1049l"))
-		
+
 		cursor := term.cursor
 		assert.Equal(t, 0, cursor.Row, "Cursor row should be restored")
 	})
@@ -251,11 +251,11 @@ func TestAlternateScreenRestore(t *testing.T) {
 		term := NewTerminal(80, 10, 1000)
 		term.Write([]byte("MainContent"))
 		mainLine := term.GetLine(0).String()
-		
+
 		term.Write([]byte("\x1b[?1049h"))
 		term.Write([]byte("AltContent"))
 		term.Write([]byte("\x1b[?1049l"))
-		
+
 		restoredLine := term.GetLine(0).String()
 		assert.Contains(t, mainLine, "MainContent")
 		assert.Contains(t, restoredLine, "MainContent")
@@ -303,11 +303,11 @@ func TestScrollbackDisabledInAlternateScreen(t *testing.T) {
 		term := NewTerminal(80, 10, 1000)
 		term.EnterAlternateScreen(true)
 		initialScrollback := term.ScrollbackCount()
-		
+
 		for i := 0; i < 20; i++ {
 			term.Write([]byte("Line\r\n"))
 		}
-		
+
 		finalScrollback := term.ScrollbackCount()
 		assert.Equal(t, initialScrollback, finalScrollback, "Scrollback should not grow in alternate screen")
 	})
