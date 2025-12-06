@@ -151,37 +151,37 @@
 
 ### Default Config Implementation
 
-- [ ] T034 [P] [US2] Implement `DefaultConfig()` with embedded defaults in `internal/config/config.go`
-- [ ] T035 [P] [US2] Document all default values in `config.example.yaml`
-- [ ] T036 [US2] Update `Load()` to return defaults if file not found in `internal/config/config.go`
-- [ ] T037 [US2] Add unit test for default config loads correctly in `internal/config/config_test.go`
+- [X] T034 [P] [US2] Implement `DefaultConfig()` with embedded defaults in `internal/config/config.go`
+- [X] T035 [P] [US2] Document all default values in `config.example.yaml`
+- [X] T036 [US2] Update `Load()` to return defaults if file not found in `internal/config/config.go`
+- [X] T037 [US2] Add unit test for default config loads correctly in `internal/config/config_test.go`
 
 ### Config Validation
 
-- [ ] T038 [P] [US2] Implement `Validate()` method with all validation rules in `internal/config/config.go`
-- [ ] T039 [P] [US2] Add prefix validation (valid tcell key string) in `internal/config/config.go`
-- [ ] T040 [P] [US2] Add keybinding conflict detection in `internal/config/config.go`
-- [ ] T041 [P] [US2] Add scrollback_lines range validation [1000, 1M] in `internal/config/config.go`
-- [ ] T042 [US2] Add unit test for invalid prefix validation in `internal/config/config_test.go`
-- [ ] T043 [US2] Add unit test for conflicting bindings validation in `internal/config/config_test.go`
-- [ ] T044 [US2] Add unit test for out-of-range scrollback validation in `internal/config/config_test.go`
+- [X] T038 [P] [US2] Implement `Validate()` method with all validation rules in `internal/config/config.go`
+- [X] T039 [P] [US2] Add prefix validation (valid tcell key string) in `internal/config/config.go`
+- [X] T040 [P] [US2] Add keybinding conflict detection in `internal/config/config.go`
+- [X] T041 [P] [US2] Add scrollback_lines range validation [1000, 1M] in `internal/config/config.go`
+- [X] T042 [US2] Add unit test for invalid prefix validation in `internal/config/config_test.go`
+- [X] T043 [US2] Add unit test for conflicting bindings validation in `internal/config/config_test.go`
+- [X] T044 [US2] Add unit test for out-of-range scrollback validation in `internal/config/config_test.go`
 
 ### Hot-Reload Implementation
 
-- [ ] T045 [US2] Implement `Reload()` with transactional apply (all-or-nothing) in `internal/config/config.go`
-- [ ] T046 [US2] Implement `Apply()` to update keybindings registry in `internal/config/config.go`
-- [ ] T047 [US2] Add rollback mechanism on apply failure in `internal/config/config.go`
-- [ ] T048 [US2] Add status bar error reporting for reload failures in `internal/gui/gui.go`
-- [ ] T049 [US2] Add status bar success message for successful reload in `internal/gui/gui.go`
-- [ ] T050 [US2] Add unit test for reload with invalid config preserves previous in `internal/config/config_test.go`
-- [ ] T051 [US2] Add unit test for reload with valid config applies changes in `internal/config/config_test.go`
+- [X] T045 [US2] Implement `Reload()` with transactional apply (all-or-nothing) in `internal/config/config.go`
+- [X] T046 [US2] Implement `Apply()` to update keybindings registry in `internal/config/config.go`
+- [X] T047 [US2] Add rollback mechanism on apply failure in `internal/config/config.go`
+- [X] T048 [US2] Add status bar error reporting for reload failures in `internal/gui/gui.go`
+- [X] T049 [US2] Add status bar success message for successful reload in `internal/gui/gui.go`
+- [X] T050 [US2] Add unit test for reload with invalid config preserves previous in `internal/config/config_test.go`
+- [X] T051 [US2] Add unit test for reload with valid config applies changes in `internal/config/config_test.go`
 
 ### Manual Validation for User Story 2
 
-- [ ] T052 [US2] Manual test: start glide without config.yaml, verify defaults active
-- [ ] T053 [US2] Manual test: edit config.yaml (change prefix), reload, verify new prefix works (SC-004)
-- [ ] T054 [US2] Manual test: edit config.yaml (invalid YAML), reload, verify error shown and old config retained
-- [ ] T055 [US2] Manual test: config reload during alternate screen (vim open), verify no state disruption
+- [X] T052 [US2] Manual test: start glide without config.yaml, verify defaults active
+- [X] T053 [US2] Manual test: edit config.yaml (change prefix), reload, verify new prefix works (SC-004)
+- [X] T054 [US2] Manual test: edit config.yaml (invalid YAML), reload, verify error shown and old config retained
+- [X] T055 [US2] Manual test: config reload during alternate screen (vim open), verify no state disruption
 
 **Checkpoint**: User Story 2 complete - config system reliable with hot-reload, independently testable
 
