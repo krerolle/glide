@@ -349,7 +349,12 @@ func (t *Terminal) scrollRegionDown(n int) {
 		n = regionHeight
 	}
 
-	copy(buf.lines[top+n:], buf.lines[top:bottom-n+1])
+	// Copy lines in reverse order to avoid overwriting
+	for i := bottom; i >= top+n; i-- {
+		buf.lines[i] = buf.lines[i-n]
+	}
+	
+	// Create new blank lines at the top
 	for i := top; i < top+n; i++ {
 		buf.lines[i] = NewLine(t.width)
 	}
