@@ -61,24 +61,22 @@ func startWithLoginTty(cmd *exec.Cmd) (*os.File, error) {
 		return nil, fmt.Errorf("pty.Open: %w", err)
 	}
 
-	// Get the slave fd for passing to child
-	slaveFd := int(tty.Fd())
-
 	// Setup command stdin/stdout/stderr to use the slave
 	cmd.Stdin = tty
 	cmd.Stdout = tty
 	cmd.Stderr = tty
 
-	// Setup SysProcAttr with a function to call in the child process
+	// Setup SysProcAttr with proper controlling terminal setup
+	// Setsid + Setctty is the equivalent of login_tty:
+	// - Setsid creates a new session
+	// - Setctty makes the PTY slave the controlling terminal
 	if cmd.SysProcAttr == nil {
 		cmd.SysProcAttr = &syscall.SysProcAttr{}
 	}
-
-	// We can't call Go functions directly in the child after fork,
-	// but we can use Setsid + Setctty which is what login_tty does
 	cmd.SysProcAttr.Setsid = true
 	cmd.SysProcAttr.Setctty = true
-	cmd.SysProcAttr.Ctty = slaveFd
+	// Ctty must be stdin (fd 0) which will be the slave PTY
+	cmd.SysProcAttr.Ctty = 0
 
 	// Start the command
 	if err := cmd.Start(); err != nil {
