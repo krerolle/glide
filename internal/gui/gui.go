@@ -432,6 +432,14 @@ func (g *Gui) handleDirectKeybinding(ev *tcell.EventKey) bool {
 	mod := ev.Modifiers()
 	r := ev.Rune()
 
+	// Normalize Ctrl+letter: tcell sends KeyCtrlA-KeyCtrlZ, but parser stores
+	// as KeyRune with ModCtrl. Convert to parser format for lookup.
+	if key >= tcell.KeyCtrlA && key <= tcell.KeyCtrlZ {
+		r = rune('a' + (key - tcell.KeyCtrlA))
+		key = tcell.KeyRune
+		mod = tcell.ModCtrl
+	}
+
 	// Normalize rune to lowercase for lookup (parser stores lowercase)
 	if key == tcell.KeyRune && r != 0 {
 		r = unicode.ToLower(r)
