@@ -16,8 +16,21 @@ This matches exactly what Zellij does in Rust: `libc::login_tty()`.
 
 ## Files Changed
 
-- `internal/pty/login_tty_linux.go` - Pure Go `login_tty()` implementation
+- `internal/pty/login_tty_linux.go` - Pure Go `login_tty()` implementation + `startWithLoginTty()`
 - `internal/pty/pty.go` - Use `startWithLoginTty()` instead of `pty.Start()`
+
+## Implementation Details
+
+The key insight is using `Setsid` + `Setctty` in `SysProcAttr`:
+```go
+cmd.SysProcAttr = &syscall.SysProcAttr{
+    Setsid:  true,  // Create new session
+    Setctty: true,  // Set controlling terminal
+    Ctty:    0,     // stdin fd (which is the slave PTY in child)
+}
+```
+
+This is equivalent to calling `login_tty()` and properly sets up `/dev/tty` permissions.
 
 ## How to Test
 
