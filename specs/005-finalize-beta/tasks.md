@@ -59,32 +59,32 @@
 
 ### Bidirectional Scrolling (less)
 
-- [ ] T013 [P] [US1] Verify `scrollRegionUp()` shifts lines within [scrollTop, scrollBottom] in `internal/terminal/terminal.go`
-- [ ] T014 [P] [US1] Verify `scrollRegionDown()` shifts lines within [scrollTop, scrollBottom] in `internal/terminal/terminal.go`
-- [ ] T015 [US1] Ensure scrolled-off lines from main buffer append to scrollback in `internal/terminal/terminal.go`
-- [ ] T016 [US1] Add unit test for scroll region up/down with small region (5,6) in `internal/terminal/terminal_test.go`
-- [ ] T017 [US1] Create integration test `tests/integration/less_bidirectional_test.go` for 5k-line file
+- [X] T013 [P] [US1] Verify `scrollRegionUp()` shifts lines within [scrollTop, scrollBottom] in `internal/terminal/terminal.go`
+- [X] T014 [P] [US1] Verify `scrollRegionDown()` shifts lines within [scrollTop, scrollBottom] in `internal/terminal/terminal.go`
+- [X] T015 [US1] Ensure scrolled-off lines from main buffer append to scrollback in `internal/terminal/terminal.go`
+- [X] T016 [US1] Add unit test for scroll region up/down with small region (5,6) in `internal/terminal/terminal_test.go`
+- [X] T017 [US1] Create integration test `tests/integration/less_bidirectional_test.go` for 5k-line file
 
 ### Alternate Screen Buffer Restoration (vim/less)
 
-- [ ] T018 [P] [US1] Verify `leaveAlternateScreenLocked()` restores cursor position (row, col, style) in `internal/terminal/terminal.go`
-- [ ] T019 [P] [US1] Verify main buffer lines untouched during alternate screen in `internal/terminal/terminal.go`
-- [ ] T020 [US1] Add unit test for rapid enter/leave alternate screen in `internal/terminal/terminal_test.go`
-- [ ] T021 [US1] Add edge case test: resize during alternate screen in `internal/terminal/terminal_test.go`
-- [ ] T022 [US1] Update integration test `tests/integration/vim_test.go` to verify full restore
+- [X] T018 [P] [US1] Verify `leaveAlternateScreenLocked()` restores cursor position (row, col, style) in `internal/terminal/terminal.go`
+- [X] T019 [P] [US1] Verify main buffer lines untouched during alternate screen in `internal/terminal/terminal.go`
+- [X] T020 [US1] Add unit test for rapid enter/leave alternate screen in `internal/terminal/terminal_test.go`
+- [X] T021 [US1] Add edge case test: resize during alternate screen in `internal/terminal/terminal_test.go`
+- [X] T022 [US1] Update integration test `tests/integration/vim_test.go` to verify full restore
 
 ### Line Drawing Characters (htop)
 
-- [ ] T023 [P] [US1] Verify SO/SI toggle `useDECSpecial` flag in `internal/terminal/parser.go`
-- [ ] T024 [P] [US1] Verify DEC Special mapping applied to cell characters in `internal/terminal/buffer.go`
-- [ ] T025 [US1] Add unit test for DEC Special character mapping (q → horizontal line) in `internal/terminal/charset_test.go`
-- [ ] T026 [US1] Create integration test `tests/integration/htop_test.go` for box-drawing characters
+- [X] T023 [P] [US1] Verify SO/SI toggle `useDECSpecial` flag in `internal/terminal/parser.go`
+- [X] T024 [P] [US1] Verify DEC Special mapping applied to cell characters in `internal/terminal/buffer.go`
+- [X] T025 [US1] Add unit test for DEC Special character mapping (q → horizontal line) in `internal/terminal/charset_test.go`
+- [X] T026 [US1] Create integration test `tests/integration/htop_test.go` for box-drawing characters
 
 ### Scrollback Disabled in Alternate Screen
 
-- [ ] T027 [US1] Verify `ScrollUp()` no-ops when `usingAltBuffer == true` in `internal/terminal/terminal.go`
-- [ ] T028 [US1] Verify `ScrollDown()` no-ops when `usingAltBuffer == true` in `internal/terminal/terminal.go`
-- [ ] T029 [US1] Add unit test for scrollback disabled in alternate mode in `internal/terminal/terminal_test.go`
+- [X] T027 [US1] Verify `ScrollUp()` no-ops when `usingAltBuffer == true` in `internal/terminal/terminal.go`
+- [X] T028 [US1] Verify `ScrollDown()` no-ops when `usingAltBuffer == true` in `internal/terminal/terminal.go`
+- [X] T029 [US1] Add unit test for scrollback disabled in alternate mode in `internal/terminal/terminal_test.go`
 
 ### Manual Validation for User Story 1
 

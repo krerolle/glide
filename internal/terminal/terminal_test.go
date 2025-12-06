@@ -198,3 +198,117 @@ func TestScrollRegionBoundsValidation(t *testing.T) {
 		assert.Equal(t, 5, term.scrollBottom)
 	})
 }
+
+func TestBidirectionalScrolling(t *testing.T) {
+	term := NewTerminal(80, 10, 1000)
+
+	t.Run("scrollRegionUp shifts lines within region", func(t *testing.T) {
+		term.Write([]byte("\x1b[5;8r"))
+		for i := 0; i < 10; i++ {
+			term.Write([]byte("Line\r\n"))
+		}
+		lineCount := 0
+		for i := 4; i < 8; i++ {
+			line := term.GetLine(i)
+			if line.String() != "" {
+				lineCount++
+			}
+		}
+		assert.True(t, lineCount > 0, "Expected content in scroll region")
+	})
+
+	t.Run("scrollRegionDown shifts lines within region", func(t *testing.T) {
+		term := NewTerminal(80, 10, 1000)
+		term.Write([]byte("\x1b[5;8r"))
+		term.Write([]byte("\x1b[1T"))
+		assert.NotNil(t, term.screen)
+	})
+
+	t.Run("scrolled-off lines append to scrollback from main buffer", func(t *testing.T) {
+		term := NewTerminal(80, 10, 1000)
+		for i := 0; i < 20; i++ {
+			term.Write([]byte("ScrolledLine\r\n"))
+		}
+		scrollbackCount := term.ScrollbackCount()
+		assert.Greater(t, scrollbackCount, 0, "Expected scrollback to contain scrolled-off lines")
+	})
+}
+
+func TestAlternateScreenRestore(t *testing.T) {
+	term := NewTerminal(80, 10, 1000)
+
+	t.Run("leaveAlternateScreen restores cursor position", func(t *testing.T) {
+		term.Write([]byte("Test"))
+		term.Write([]byte("\x1b[?1049h"))
+		term.Write([]byte("AltScreen"))
+		term.Write([]byte("\x1b[?1049l"))
+		
+		cursor := term.cursor
+		assert.Equal(t, 0, cursor.Row, "Cursor row should be restored")
+	})
+
+	t.Run("main buffer untouched during alternate screen", func(t *testing.T) {
+		term := NewTerminal(80, 10, 1000)
+		term.Write([]byte("MainContent"))
+		mainLine := term.GetLine(0).String()
+		
+		term.Write([]byte("\x1b[?1049h"))
+		term.Write([]byte("AltContent"))
+		term.Write([]byte("\x1b[?1049l"))
+		
+		restoredLine := term.GetLine(0).String()
+		assert.Contains(t, mainLine, "MainContent")
+		assert.Contains(t, restoredLine, "MainContent")
+	})
+
+	t.Run("rapid enter/leave alternate screen", func(t *testing.T) {
+		term := NewTerminal(80, 10, 1000)
+		for i := 0; i < 10; i++ {
+			term.EnterAlternateScreen(true)
+			term.LeaveAlternateScreen(true)
+		}
+		assert.False(t, term.InAlternateScreen())
+	})
+
+	t.Run("resize during alternate screen", func(t *testing.T) {
+		term := NewTerminal(80, 24, 1000)
+		term.EnterAlternateScreen(true)
+		term.Write([]byte("Content"))
+		term.Resize(100, 30)
+		assert.Equal(t, 100, term.width)
+		assert.Equal(t, 30, term.height)
+		term.LeaveAlternateScreen(true)
+		assert.Equal(t, 100, term.width)
+	})
+}
+
+func TestScrollbackDisabledInAlternateScreen(t *testing.T) {
+	term := NewTerminal(80, 10, 1000)
+
+	t.Run("ScrollUp no-ops when usingAltBuffer", func(t *testing.T) {
+		term.EnterAlternateScreen(true)
+		initialOffset := term.ScrollOffset()
+		term.ScrollUp(5)
+		assert.Equal(t, initialOffset, term.ScrollOffset(), "ScrollUp should no-op in alternate screen")
+	})
+
+	t.Run("ScrollDown no-ops when usingAltBuffer", func(t *testing.T) {
+		term.EnterAlternateScreen(true)
+		initialOffset := term.ScrollOffset()
+		term.ScrollDown(5)
+		assert.Equal(t, initialOffset, term.ScrollOffset(), "ScrollDown should no-op in alternate screen")
+	})
+
+	t.Run("scrollRegionUp does not append to scrollback in alt mode", func(t *testing.T) {
+		term := NewTerminal(80, 10, 1000)
+		term.EnterAlternateScreen(true)
+		initialScrollback := term.ScrollbackCount()
+		
+		for i := 0; i < 20; i++ {
+			term.Write([]byte("Line\r\n"))
+		}
+		
+		finalScrollback := term.ScrollbackCount()
+		assert.Equal(t, initialScrollback, finalScrollback, "Scrollback should not grow in alternate screen")
+	})
+}

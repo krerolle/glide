@@ -237,6 +237,11 @@ func (t *Terminal) ScrollUp(lines int) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
+	// No scrollback in alternate screen mode
+	if t.usingAltBuffer {
+		return
+	}
+
 	maxScroll := t.scrollback.Count()
 	t.scrollOffset += lines
 	if t.scrollOffset > maxScroll {
@@ -248,6 +253,11 @@ func (t *Terminal) ScrollUp(lines int) {
 func (t *Terminal) ScrollDown(lines int) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
+
+	// No scrollback in alternate screen mode
+	if t.usingAltBuffer {
+		return
+	}
 
 	t.scrollOffset -= lines
 	if t.scrollOffset < 0 {
