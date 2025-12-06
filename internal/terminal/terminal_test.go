@@ -130,3 +130,71 @@ func TestAltBufferResize(t *testing.T) {
 	assert.Equal(t, 100, term.width)
 	assert.Equal(t, 30, term.height)
 }
+
+func TestDECSpecialCharacterMapping(t *testing.T) {
+	term := NewTerminal(80, 24, 1000)
+
+	t.Run("SO (0x0E) enables DEC Special", func(t *testing.T) {
+		term.Write([]byte("\x0E"))
+		assert.True(t, term.useDECSpecial)
+	})
+
+	t.Run("SI (0x0F) disables DEC Special", func(t *testing.T) {
+		term.Write([]byte("\x0E"))
+		term.Write([]byte("\x0F"))
+		assert.False(t, term.useDECSpecial)
+	})
+
+	t.Run("DEC Special maps q to horizontal line", func(t *testing.T) {
+		term.Write([]byte("\x0Eq\x0F"))
+		line := term.GetLine(0)
+		content := line.String()
+		assert.True(t, strings.Contains(content, "─"), "Expected horizontal line character")
+	})
+
+	t.Run("DEC Special maps x to vertical line", func(t *testing.T) {
+		term.Write([]byte("\x0Ex\x0F"))
+		line := term.GetLine(0)
+		content := line.String()
+		assert.True(t, strings.Contains(content, "│"), "Expected vertical line character")
+	})
+
+	t.Run("ESC(0 enables DEC Special via charset", func(t *testing.T) {
+		term.Write([]byte("\x1b(0"))
+		assert.True(t, term.useDECSpecial)
+	})
+
+	t.Run("ESC(B disables DEC Special via charset", func(t *testing.T) {
+		term.Write([]byte("\x1b(0"))
+		term.Write([]byte("\x1b(B"))
+		assert.False(t, term.useDECSpecial)
+	})
+}
+
+func TestScrollRegionBoundsValidation(t *testing.T) {
+	term := NewTerminal(80, 24, 1000)
+
+	t.Run("DECSTBM with top > bottom resets to full screen", func(t *testing.T) {
+		term.Write([]byte("\x1b[10;5r"))
+		assert.Equal(t, 0, term.scrollTop)
+		assert.Equal(t, 23, term.scrollBottom)
+	})
+
+	t.Run("DECSTBM clamps top to valid range", func(t *testing.T) {
+		term.Write([]byte("\x1b[0;10r"))
+		assert.Equal(t, 0, term.scrollTop)
+		assert.Equal(t, 9, term.scrollBottom)
+	})
+
+	t.Run("DECSTBM clamps bottom to screen height", func(t *testing.T) {
+		term.Write([]byte("\x1b[5;100r"))
+		assert.Equal(t, 4, term.scrollTop)
+		assert.Equal(t, 23, term.scrollBottom)
+	})
+
+	t.Run("DECSTBM with small region (5,6)", func(t *testing.T) {
+		term.Write([]byte("\x1b[5;6r"))
+		assert.Equal(t, 4, term.scrollTop)
+		assert.Equal(t, 5, term.scrollBottom)
+	})
+}

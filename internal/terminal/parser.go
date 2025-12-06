@@ -88,6 +88,10 @@ func (p *ANSIParser) handleGround(b byte) {
 		p.terminal.newline()
 	case 0x0D: // CR
 		p.terminal.carriageReturn()
+	case 0x0E: // SO - Shift Out (activate DEC Special Graphics)
+		p.terminal.setDECSpecial(true)
+	case 0x0F: // SI - Shift In (deactivate DEC Special Graphics)
+		p.terminal.setDECSpecial(false)
 	case 0x1B: // ESC
 		p.state = stateEscape
 	default:

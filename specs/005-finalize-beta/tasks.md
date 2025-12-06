@@ -32,20 +32,20 @@
 
 ### Parser Enhancement
 
-- [ ] T005 Add ANSI SU (Scroll Up) sequence handler `CSI n S` in `internal/terminal/parser.go`
-- [ ] T006 Add ANSI SD (Scroll Down) sequence handler `CSI n T` in `internal/terminal/parser.go`
-- [ ] T007 Add SO (Shift Out 0x0E) control code handler in `internal/terminal/parser.go`
-- [ ] T008 Add SI (Shift In 0x0F) control code handler in `internal/terminal/parser.go`
+- [X] T005 Add ANSI SU (Scroll Up) sequence handler `CSI n S` in `internal/terminal/parser.go`
+- [X] T006 Add ANSI SD (Scroll Down) sequence handler `CSI n T` in `internal/terminal/parser.go`
+- [X] T007 Add SO (Shift Out 0x0E) control code handler in `internal/terminal/parser.go`
+- [X] T008 Add SI (Shift In 0x0F) control code handler in `internal/terminal/parser.go`
 
 ### Scroll Region Validation
 
-- [ ] T009 Add bounds validation for DECSTBM in `internal/terminal/parser.go` (clamp to [0, height-1])
-- [ ] T010 Update `SetScrollRegion()` to reset to full screen if top > bottom in `internal/terminal/terminal.go`
+- [X] T009 Add bounds validation for DECSTBM in `internal/terminal/parser.go` (clamp to [0, height-1])
+- [X] T010 Update `SetScrollRegion()` to reset to full screen if top > bottom in `internal/terminal/terminal.go`
 
 ### DEC Special Character Mapping
 
-- [ ] T011 Create DEC Special character mapping table in `internal/terminal/charset.go`
-- [ ] T012 Update cell output to apply DEC Special mapping when `useDECSpecial == true` in `internal/terminal/buffer.go`
+- [X] T011 Create DEC Special character mapping table in `internal/terminal/charset.go`
+- [X] T012 Update cell output to apply DEC Special mapping when `useDECSpecial == true` in `internal/terminal/buffer.go`
 
 **Checkpoint**: Foundation ready - parser handles all required sequences, user story implementation can begin
 
