@@ -12,6 +12,33 @@ Rework Glide's configuration system to make keybindings fully configurable via Y
 4. **Strict validation**: Reject invalid config with clear error messages
 5. **Hot-reload support**: Apply config changes without restart
 
+## Core Principles
+
+### CRITICAL: No Hardcoded Behavior
+
+**All keybindings MUST be configurable from the YAML config file.**
+
+- **Default values** may be hardcoded in Go code (in `defaults.go`)
+- **Behavior** MUST always be driven by the config, never by hardcoded logic
+- When `--config` is used, the YAML file MUST be read and allow overriding ALL defaults
+- There should be NO keybindings in `gui.go` that cannot be changed via config
+
+**Wrong approach (hardcoded behavior):**
+```go
+// BAD: This binding cannot be changed by the user
+if mod&tcell.ModShift != 0 && key == tcell.KeyLeft {
+    g.tabManager.PrevTab()  // Always executes, ignores config
+}
+```
+
+**Correct approach (config-driven):**
+```go
+// GOOD: All bindings come from config, loaded into registry
+if action, found := g.registry.Lookup(key, mode); found {
+    g.executeAction(action)  // Behavior determined by config
+}
+```
+
 ## Non-Goals (Post-Beta)
 
 - Multiple chord prefixes (Zellij-style) - tracked as future enhancement

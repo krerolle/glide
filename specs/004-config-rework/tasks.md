@@ -12,6 +12,7 @@
 | 3. Keybinding Registration | ✅ Complete | Chord + mixed mode implemented |
 | 4. Integration | ✅ Complete | gui.go uses registry for mixed mode |
 | 5. Polish | ✅ Complete | Documentation updated |
+| 6. Remove Hardcoded | ❌ Not Started | Fix hardcoded keybindings |
 
 ## Format: `[ID] [P?] Description`
 
@@ -135,7 +136,7 @@
 - [X] T412 Test: Default config works (no config.yaml) ✅
 - [X] T413 Test: Custom chord prefix (e.g., Ctrl+G) works
 - [X] T414 Test: Custom chord binding works
-- [X] T415 Test: Mixed mode direct bindings work
+- [~] T415 Test: Mixed mode direct bindings work - PARTIAL (registry works, hardcoded overrides)
 - [X] T416 Test: Hot-reload applies new prefix
 - [X] T417 Test: Invalid config shows error in status bar
 
@@ -164,16 +165,66 @@
 
 ---
 
+## Phase 6: Remove Hardcoded Keybindings 🔧
+
+**Purpose**: Ensure ALL keybindings are config-driven, not hardcoded in gui.go
+
+### Problem Statement
+
+Currently, `handleDirectKeybinding()` has hardcoded bindings that ALWAYS execute,
+ignoring the config file. This violates the core principle: "All keybindings MUST
+be configurable from YAML."
+
+Hardcoded bindings to remove:
+- `Shift+Left` → `prev_tab` (hardcoded, cannot be overridden)
+- `Shift+Right` → `next_tab` (hardcoded, cannot be overridden)
+- `Shift+PageUp` → `scroll_page_up` (hardcoded, cannot be overridden)
+- `Shift+PageDown` → `scroll_page_down` (hardcoded, cannot be overridden)
+
+### Remove Hardcoded Direct Bindings
+- [ ] T601 Remove hardcoded Shift+Left/Right from handleDirectKeybinding()
+- [ ] T602 Remove hardcoded Shift+PageUp/Down from handleDirectKeybinding()
+- [ ] T603 All direct bindings must come from registry lookup only
+
+### Update Default Config
+- [ ] T604 Add shift+left/right to default Direct bindings in defaults.go
+- [ ] T605 Add shift+pageup/pagedown to default Direct bindings in defaults.go
+- [ ] T606 Ensure defaults are loaded into registry at startup
+
+### Unified Key Handling
+- [ ] T607 handleDirectKeybinding() uses ONLY registry.Lookup()
+- [ ] T608 Remove mode check - direct bindings work in BOTH modes
+- [ ] T609 Fallback behavior: if key not in registry, forward to PTY
+
+### Update Config Loading
+- [ ] T610 loadKeybindingsFromConfig() always loads direct bindings (not just mixed mode)
+- [ ] T611 User direct bindings override default direct bindings
+- [ ] T612 Verify registry contains all expected bindings at startup
+
+### Tests
+- [ ] T613 Test: shift+left can be overridden to different action
+- [ ] T614 Test: shift+left can be disabled by binding to empty action
+- [ ] T615 Test: Custom direct binding works in chord mode
+- [ ] T616 Test: Default direct bindings work without config file
+- [ ] T617 Test: User config overrides default shift+left binding
+
+### Manual Tests
+- [ ] T618 Manual: Change shift+left to alt+left in config, verify it works
+- [ ] T619 Manual: Disable shift+left entirely, verify it forwards to PTY
+- [ ] T620 Manual: Add custom binding ctrl+j: next_tab, verify it works
+
+---
+
 ## Carried Over from 003-terminal-beta
 
 ### Environment Setup
-- [ ] T601 Add GLIDE_TAB=<tab-id> to PTY spawn environment
-- [ ] T602 Manual test: echo $GLIDE_TAB shows tab ID
-- [ ] T603 Manual test: Change term_type in config, verify with echo $TERM
+- [ ] T701 Add GLIDE_TAB=<tab-id> to PTY spawn environment
+- [ ] T702 Manual test: echo $GLIDE_TAB shows tab ID
+- [ ] T703 Manual test: Change term_type in config, verify with echo $TERM
 
 ### Future Enhancements (Post-Beta)
-- [ ] T701 FUTURE: Multiple chord prefixes (Zellij-style)
-- [ ] T702 INVESTIGATE: Mouse cursor highlight color (T237)
+- [ ] T801 FUTURE: Multiple chord prefixes (Zellij-style)
+- [ ] T802 INVESTIGATE: Mouse cursor highlight color (T237)
 
 ---
 
@@ -182,7 +233,7 @@
 ```
 Phase 1 (Cleanup) ──────────────────────┐
                                         │
-Phase 2 (Schema) ───────────────────────┼──► Phase 4 (Integration)
+Phase 2 (Schema) ───────────────────────┼──► Phase 4 (Integration) ──► Phase 6 (Remove Hardcoded)
                                         │           │
 Phase 3 (Registration) ─────────────────┘           │
                                                     ▼
@@ -194,17 +245,18 @@ Phase 3 (Registration) ─────────────────┘   
 ## Priority Order
 
 **Critical (P0)** - Must complete:
-1. Phase 1: Cleanup
-2. Phase 2: New Schema
-3. Phase 3: Keybinding Registration
-4. Phase 4: Integration
+1. Phase 1: Cleanup ✅
+2. Phase 2: New Schema ✅
+3. Phase 3: Keybinding Registration ✅
+4. Phase 4: Integration ✅
+5. **Phase 6: Remove Hardcoded** ← CURRENT
 
 **Important (P1)** - Should complete:
-5. Phase 5: Polish
-6. T601-T603: Environment setup
+6. Phase 5: Polish ✅
+7. T701-T703: Environment setup
 
 **Future (P2)** - Post-beta:
-7. T701-T704: Future enhancements
+8. T801-T802: Future enhancements
 
 ---
 
