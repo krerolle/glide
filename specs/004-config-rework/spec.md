@@ -7,7 +7,7 @@ Rework Glide's configuration system to make keybindings fully configurable via Y
 ## Goals
 
 1. **Functional keybindings config**: Chord prefix and bindings configurable from YAML
-2. **Two input modes**: Choice between chord-only or chord+direct keybindings
+2. **Unified input handling**: Both chord and direct bindings always available
 3. **Audit existing config**: Remove unused options, document what works
 4. **Strict validation**: Reject invalid config with clear error messages
 5. **Hot-reload support**: Apply config changes without restart
@@ -50,7 +50,7 @@ if action, found := g.registry.Lookup(key, mode); found {
 | Decision | Choice | Rationale |
 |----------|--------|-----------|
 | Keybinding format | Simple (`t: new_tab`) | Easy to read and write |
-| Input modes | Configurable (chord-only OR chord+direct) | Flexibility for different workflows |
+| Input handling | Always both chord + direct | Maximum flexibility, no mode switching |
 | Defaults | Hardcoded in Go | No external file dependency |
 | Hot-reload behavior | Merge with defaults | User only specifies overrides |
 | Error handling | Strict - reject invalid config | Fail fast, clear feedback |
@@ -75,9 +75,6 @@ general:
   term_type: xterm-256color
 
 keybindings:
-  # Input mode: "chord" (prefix required) or "mixed" (chord + direct shortcuts)
-  mode: chord
-
   # Chord prefix key (Ctrl + letter)
   # Examples: "b" (Ctrl+B), "g" (Ctrl+G), "a" (Ctrl+A like tmux)
   prefix: b
@@ -86,7 +83,6 @@ keybindings:
   timeout_ms: 500
 
   # Chord bindings (prefix + key → action)
-  # These work in both "chord" and "mixed" modes
   chord:
     t: new_tab
     x: close_tab
@@ -99,13 +95,14 @@ keybindings:
     d: scroll_page_down
     r: reload_config
 
-  # Direct bindings (only active in "mixed" mode)
+  # Direct bindings (always active, no prefix required)
   # Format: modifier+key: action
+  # Use these for quick shortcuts that don't need the chord prefix
   direct:
-    ctrl+t: new_tab
-    ctrl+w: close_tab
     shift+left: prev_tab
     shift+right: next_tab
+    shift+pageup: scroll_page_up
+    shift+pagedown: scroll_page_down
 
 status_bar:
   # Position: "top" or "bottom"

@@ -55,7 +55,7 @@
 **Purpose**: Implement new keybindings configuration structure
 
 ### New Config Types
-- [X] T201 Define new `KeybindingsConfig` struct with mode, prefix, timeout_ms
+- [X] T201 Define new `KeybindingsConfig` struct with prefix, timeout_ms
 - [X] T202 Add `Chord map[string]string` field for chord bindings
 - [X] T203 Add `Direct map[string]string` field for direct bindings
 - [X] T204 Update `Config` struct to use new `KeybindingsConfig`
@@ -64,7 +64,7 @@
 - [X] T205 Create `internal/config/validate.go`
 - [X] T206 Implement `isValidAction()` with action allowlist
 - [X] T207 Implement prefix validation (single lowercase letter)
-- [X] T208 Implement mode validation ("chord" or "mixed")
+- [~] T208 ~~Implement mode validation~~ - REMOVED (no mode concept)
 - [X] T209 Implement chord key validation (single char)
 - [X] T210 Implement direct key combo validation
 
@@ -75,7 +75,7 @@
 
 ### Unit Tests
 - [X] T214 [P] Test: Valid config passes validation
-- [X] T215 [P] Test: Invalid mode rejected
+- [~] T215 ~~Test: Invalid mode rejected~~ - REMOVED (no mode concept)
 - [X] T216 [P] Test: Invalid prefix rejected
 - [X] T217 [P] Test: Unknown action rejected
 - [X] T218 [P] Test: Merge preserves user overrides
@@ -193,18 +193,26 @@ Hardcoded bindings to remove:
 
 ### Unified Key Handling
 - [ ] T607 handleDirectKeybinding() uses ONLY registry.Lookup()
-- [ ] T608 Remove mode check - direct bindings work in BOTH modes
+- [~] T608 ~~Remove mode check~~ - REMOVED (no mode concept anymore)
 - [ ] T609 Fallback behavior: if key not in registry, forward to PTY
 
 ### Update Config Loading
-- [ ] T610 loadKeybindingsFromConfig() always loads direct bindings (not just mixed mode)
+- [ ] T610 loadKeybindingsFromConfig() ALWAYS loads direct bindings
 - [ ] T611 User direct bindings override default direct bindings
 - [ ] T612 Verify registry contains all expected bindings at startup
+
+### Remove Mode from Code
+- [ ] T621 Remove `Mode` field from `KeybindingsConfig` struct
+- [ ] T622 Remove mode validation from `validate.go`
+- [ ] T623 Remove mode check from `handleDirectKeybinding()`
+- [ ] T624 Remove mode from `DefaultKeybindings()` in defaults.go
+- [ ] T625 Update `config.example.yaml` to remove mode option
+- [ ] T626 Update `glide config show` to not display mode
 
 ### Tests
 - [ ] T613 Test: shift+left can be overridden to different action
 - [ ] T614 Test: shift+left can be disabled by binding to empty action
-- [ ] T615 Test: Custom direct binding works in chord mode
+- [~] T615 ~~Test: Custom direct binding works in chord mode~~ - N/A (no modes)
 - [ ] T616 Test: Default direct bindings work without config file
 - [ ] T617 Test: User config overrides default shift+left binding
 
