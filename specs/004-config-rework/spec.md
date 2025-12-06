@@ -40,24 +40,24 @@ Rework Glide's configuration system to make keybindings fully configurable via Y
 general:
   # Shell to spawn (default: $SHELL or /bin/sh)
   shell: /usr/bin/zsh
-  
+
   # Lines to keep in scrollback buffer
   scrollback_lines: 10000
-  
+
   # TERM environment variable (default: xterm-256color)
   term_type: xterm-256color
 
 keybindings:
   # Input mode: "chord" (prefix required) or "mixed" (chord + direct shortcuts)
   mode: chord
-  
+
   # Chord prefix key (Ctrl + letter)
   # Examples: "b" (Ctrl+B), "g" (Ctrl+G), "a" (Ctrl+A like tmux)
   prefix: b
-  
+
   # Chord timeout in milliseconds (how long to wait for second key)
   timeout_ms: 500
-  
+
   # Chord bindings (prefix + key → action)
   # These work in both "chord" and "mixed" modes
   chord:
@@ -71,7 +71,7 @@ keybindings:
     u: scroll_page_up
     d: scroll_page_down
     r: reload_config
-  
+
   # Direct bindings (only active in "mixed" mode)
   # Format: modifier+key: action
   direct:
@@ -83,7 +83,7 @@ keybindings:
 status_bar:
   # Position: "top" or "bottom"
   position: bottom
-  
+
   # Use Nerd Font icons (requires Nerd Font installed)
   use_nerd_fonts: false
 ```
@@ -109,7 +109,7 @@ status_bar:
 
 **Direct keys** (mixed mode only):
 - `ctrl+<key>` - Control modifier
-- `shift+<key>` - Shift modifier  
+- `shift+<key>` - Shift modifier
 - `alt+<key>` - Alt modifier
 - `ctrl+shift+<key>` - Multiple modifiers
 - Special keys: `left`, `right`, `up`, `down`, `home`, `end`, `pageup`, `pagedown`
@@ -178,7 +178,7 @@ status_bar:
 
 - `keybindings.tabs.*` and `keybindings.global.*` sections removed
 - `session.*` section removed
-- `colors.*` section removed  
+- `colors.*` section removed
 - `presets.*` section removed
 
 ### Migration Path
@@ -192,9 +192,7 @@ Users with existing config:
 
 From 003-terminal-beta:
 - T601-T608: GLIDE_TAB environment variable
-- T307: Clipboard backend selection (future)
 - T237: Mouse cursor highlight investigation (polish)
-- T219: Hide scroll indicator in alt screen (polish)
 
 ## Future Enhancements
 
@@ -211,7 +209,7 @@ keybindings:
         h: focus_left
         l: focus_right
     tab:
-      key: t  # Ctrl+T for tab actions  
+      key: t  # Ctrl+T for tab actions
       bindings:
         n: new_tab
         x: close_tab

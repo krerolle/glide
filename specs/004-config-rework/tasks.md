@@ -178,9 +178,7 @@
 
 ### Future Enhancements (Post-Beta)
 - [ ] T701 FUTURE: Multiple chord prefixes (Zellij-style)
-- [ ] T702 FUTURE: Clipboard backend selection in config
-- [ ] T703 INVESTIGATE: Mouse cursor highlight color (T237)
-- [ ] T704 POLISH: Hide scroll indicator in alt screen (T219)
+- [ ] T702 INVESTIGATE: Mouse cursor highlight color (T237)
 
 ---
 

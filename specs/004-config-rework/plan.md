@@ -95,12 +95,12 @@ func Validate(cfg *Config) error {
     if cfg.Keybindings.Mode != "chord" && cfg.Keybindings.Mode != "mixed" {
         return fmt.Errorf("keybindings.mode must be 'chord' or 'mixed'")
     }
-    
+
     // Prefix must be single lowercase letter
     if len(cfg.Keybindings.Prefix) != 1 || !isLowerLetter(cfg.Keybindings.Prefix[0]) {
         return fmt.Errorf("keybindings.prefix must be single letter (a-z)")
     }
-    
+
     // Validate chord bindings
     for key, action := range cfg.Keybindings.Chord {
         if !isValidChordKey(key) {
@@ -110,7 +110,7 @@ func Validate(cfg *Config) error {
             return fmt.Errorf("unknown action: %s", action)
         }
     }
-    
+
     // Validate direct bindings (only in mixed mode)
     if cfg.Keybindings.Mode == "mixed" {
         for keyCombo, action := range cfg.Keybindings.Direct {
@@ -122,7 +122,7 @@ func Validate(cfg *Config) error {
             }
         }
     }
-    
+
     return nil
 }
 
@@ -148,10 +148,10 @@ var validActions = map[string]bool{
 // ParseKeyCombo parses "ctrl+t" into (tcell.Key, tcell.ModMask, error)
 func ParseKeyCombo(combo string) (tcell.Key, rune, tcell.ModMask, error) {
     parts := strings.Split(strings.ToLower(combo), "+")
-    
+
     var mod tcell.ModMask
     keyPart := parts[len(parts)-1]
-    
+
     for _, p := range parts[:len(parts)-1] {
         switch p {
         case "ctrl":
@@ -164,7 +164,7 @@ func ParseKeyCombo(combo string) (tcell.Key, rune, tcell.ModMask, error) {
             return 0, 0, 0, fmt.Errorf("unknown modifier: %s", p)
         }
     }
-    
+
     // Parse key part
     switch keyPart {
     case "left":
