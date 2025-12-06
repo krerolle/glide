@@ -7,11 +7,11 @@
 
 | Phase | Status | Notes |
 |-------|--------|-------|
-| 1. Keyboard Transparency | ⏸️ Pending | Alt+key, Ctrl+Arrow, Home/End |
-| 2. Alternate Screen Buffer | ⏸️ Pending | vim/less restoration |
-| 3. Instant Paste | ⏸️ Pending | Optimize clipboard operations |
-| 4. Bug Fixes | ⏸️ Pending | T578 move_tab_left |
-| 5. Hot-Reload Config | ⏸️ Pending | Ctrl+B,R |
+| 1. Keyboard Transparency | ✅ Done | Alt+key, Ctrl+Arrow, Home/End (from Alpha) |
+| 2. Alternate Screen Buffer | ✅ Done | vim/less restoration |
+| 3. Instant Paste | ✅ Done | win32yank support, bracketed paste |
+| 4. Bug Fixes | ✅ Done | T578 move_tab_left (Ctrl+H→Backspace) |
+| 5. Hot-Reload Config | ✅ Done | Ctrl+B,R |
 | 6. Environment Setup | ⏸️ Pending | GLIDE_TAB, term_type config |
 | 7. Integration Tests | ⏸️ Pending | vim, less, fzf tests |
 
@@ -72,41 +72,41 @@
 **Purpose**: vim, less exit cleanly and restore previous terminal content
 
 ### Buffer Structure
-- [ ] T201 Add `altBuffer *ScreenBuffer` field to `internal/terminal/terminal.go`
-- [ ] T202 Add `inAltScreen bool` flag to Terminal struct
-- [ ] T203 Add `savedCursor CursorState` for main buffer cursor save
-- [ ] T204 Add `activeBuffer *ScreenBuffer` pointer
-- [ ] T205 Initialize altBuffer in NewTerminal()
+- [X] T201 Add `altBuffer *ScreenBuffer` field to `internal/terminal/terminal.go`
+- [X] T202 Add `inAltScreen bool` flag to Terminal struct
+- [X] T203 Add `savedCursor CursorState` for main buffer cursor save
+- [X] T204 Add `activeBuffer *ScreenBuffer` pointer
+- [X] T205 Initialize altBuffer in NewTerminal()
 
 ### Buffer Switching
-- [ ] T206 Implement `EnterAlternateScreen()` method
-- [ ] T207 Implement `LeaveAlternateScreen()` method
-- [ ] T208 Save cursor position on enter, restore on leave
-- [ ] T209 Clear alternate buffer on enter
-- [ ] T210 Switch activeBuffer pointer on enter/leave
+- [X] T206 Implement `EnterAlternateScreen()` method
+- [X] T207 Implement `LeaveAlternateScreen()` method
+- [X] T208 Save cursor position on enter, restore on leave
+- [X] T209 Clear alternate buffer on enter
+- [X] T210 Switch activeBuffer pointer on enter/leave
 
 ### Parser Sequences
-- [ ] T211 Handle CSI ?1049h in `internal/terminal/parser.go` (enter alt + save cursor)
-- [ ] T212 Handle CSI ?1049l in parser (leave alt + restore cursor)
-- [ ] T213 Handle CSI ?47h in parser (enter alt, older sequence)
-- [ ] T214 Handle CSI ?47l in parser (leave alt, older sequence)
-- [ ] T215 Handle CSI ?1047h in parser (enter alt, variant)
-- [ ] T216 Handle CSI ?1047l in parser (leave alt, variant)
+- [X] T211 Handle CSI ?1049h in `internal/terminal/parser.go` (enter alt + save cursor)
+- [X] T212 Handle CSI ?1049l in parser (leave alt + restore cursor)
+- [X] T213 Handle CSI ?47h in parser (enter alt, older sequence)
+- [X] T214 Handle CSI ?47l in parser (leave alt, older sequence)
+- [X] T215 Handle CSI ?1047h in parser (enter alt, variant)
+- [X] T216 Handle CSI ?1047l in parser (leave alt, variant)
 
 ### Scrollback Behavior
-- [ ] T217 Disable ScrollUp() when inAltScreen is true
-- [ ] T218 Disable ScrollDown() when inAltScreen is true
+- [X] T217 Disable ScrollUp() when inAltScreen is true
+- [X] T218 Disable ScrollDown() when inAltScreen is true
 - [ ] T219 Hide scroll indicator in status bar when in alt screen
 
 ### Renderer Update
-- [ ] T220 Update renderer to use activeBuffer instead of mainBuffer
-- [ ] T221 Ensure GetCell/GetLine use activeBuffer
+- [X] T220 Update renderer to use activeBuffer instead of mainBuffer
+- [X] T221 Ensure GetCell/GetLine use activeBuffer
 
 ### Unit Tests
-- [ ] T222 [P] Test EnterAlternateScreen() switches buffer
-- [ ] T223 [P] Test LeaveAlternateScreen() restores main buffer
-- [ ] T224 [P] Test cursor save/restore on buffer switch
-- [ ] T225 [P] Test scrollback disabled in alt mode
+- [X] T222 [P] Test EnterAlternateScreen() switches buffer
+- [X] T223 [P] Test LeaveAlternateScreen() restores main buffer
+- [X] T224 [P] Test cursor save/restore on buffer switch
+- [X] T225 [P] Test scrollback disabled in alt mode
 
 ### Manual Tests
 - [ ] T226 Manual test: vim opens and displays correctly
@@ -123,26 +123,26 @@
 **Purpose**: Paste feels instant, no perceptible delay
 
 ### Diagnose Current Issue
-- [ ] T301 Add timing logs to clipboard.Paste() to identify bottleneck
-- [ ] T302 Test paste performance in native Windows Terminal (isolate VS Code)
-- [ ] T303 Profile PowerShell/clip.exe startup time on WSL
+- [X] T301 Add timing logs to clipboard.Paste() to identify bottleneck
+- [X] T302 Test paste performance in native Windows Terminal (isolate VS Code)
+- [X] T303 Profile PowerShell/clip.exe startup time on WSL
 
 ### Optimize WSL Clipboard
-- [ ] T304 Try /dev/clipboard direct read if available (WSL2)
-- [ ] T305 Implement win32yank.exe support as faster alternative
-- [ ] T306 Implement xclip/xsel fallback for X11 environments
+- [X] T304 Try /dev/clipboard direct read if available (WSL2)
+- [X] T305 Implement win32yank.exe support as faster alternative
+- [X] T306 Implement xclip/xsel fallback for X11 environments
 - [ ] T307 Add clipboard backend selection in config
 
 ### Async Optimization
-- [ ] T308 If still slow: implement background clipboard polling
-- [ ] T309 Cache last clipboard content for instant paste
-- [ ] T310 Add visual feedback during paste if async needed
+- [X] T308 If still slow: implement background clipboard polling
+- [X] T309 Cache last clipboard content for instant paste
+- [X] T310 Add visual feedback during paste if async needed
 
 ### Bracketed Paste Mode
-- [ ] T311 Track bracketed paste mode state in terminal
-- [ ] T312 Handle CSI ?2004h (enable bracketed paste)
-- [ ] T313 Handle CSI ?2004l (disable bracketed paste)
-- [ ] T314 Wrap pasted content with ESC [200~ ... ESC [201~ when enabled
+- [X] T311 Track bracketed paste mode state in terminal
+- [X] T312 Handle CSI ?2004h (enable bracketed paste)
+- [X] T313 Handle CSI ?2004l (disable bracketed paste)
+- [X] T314 Wrap pasted content with ESC [200~ ... ESC [201~ when enabled
 
 ### Manual Tests
 - [ ] T315 Manual test: Paste short text (<100 chars) feels instant
@@ -156,10 +156,10 @@
 **Purpose**: Fix remaining Alpha issues
 
 ### Fix T578: move_tab_left (Ctrl+B,Ctrl+H)
-- [ ] T401 Add debug logging to trace Ctrl+H key event
-- [ ] T402 Investigate if Ctrl+H sends KeyBackspace vs KeyRune 'h'
-- [ ] T403 Update chord handler to recognize KeyBackspace in pending state as 'h'
-- [ ] T404 Alternative: bind KeyCtrlH directly in chord handler
+- [X] T401 Add debug logging to trace Ctrl+H key event
+- [X] T402 Investigate if Ctrl+H sends KeyBackspace vs KeyRune 'h'
+- [X] T403 Update chord handler to recognize KeyBackspace in pending state as 'h'
+- [X] T404 Alternative: bind KeyCtrlH directly in chord handler
 - [ ] T405 Manual test: Ctrl+B,Ctrl+H moves tab left
 
 ### Update Alpha Tasks
@@ -173,20 +173,20 @@
 **Purpose**: Ctrl+B,R reloads config without restart
 
 ### Config Reload Function
-- [ ] T501 Add `Reload(path string) error` method to `internal/config/config.go`
-- [ ] T502 Implement config file re-parsing in Reload()
-- [ ] T503 Handle validation errors gracefully
+- [X] T501 Add `Reload(path string) error` method to `internal/config/config.go`
+- [X] T502 Implement config file re-parsing in Reload()
+- [X] T503 Handle validation errors gracefully
 
 ### Keybinding
-- [ ] T504 Add 'r' binding to chord handler: "reload_config"
-- [ ] T505 Implement "reload_config" action in gui.go executeAction()
+- [X] T504 Add 'r' binding to chord handler: "reload_config"
+- [X] T505 Implement "reload_config" action in gui.go executeAction()
 
 ### Apply Config Changes
-- [ ] T506 Create `applyConfig()` method in gui.go
-- [ ] T507 Re-apply keybindings from new config
-- [ ] T508 Re-apply terminal settings from new config
-- [ ] T509 Show "Config reloaded" in status bar on success
-- [ ] T510 Show "Config error: ..." in status bar on failure
+- [X] T506 Create `applyConfig()` method in gui.go
+- [X] T507 Re-apply keybindings from new config
+- [X] T508 Re-apply terminal settings from new config
+- [X] T509 Show "Config reloaded" in status bar on success
+- [X] T510 Show "Config error: ..." in status bar on failure
 
 ### Manual Tests
 - [ ] T511 Manual test: Ctrl+B,R shows "Config reloaded"

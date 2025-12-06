@@ -44,6 +44,7 @@ func debugLog(format string, args ...interface{}) {
 type Gui struct {
 	screen         tcell.Screen
 	config         *config.Config
+	configLoader   *config.Loader
 	tabManager     *tabs.Manager
 	sessionManager *session.Manager
 	statusBar      *statusbar.StatusBar
@@ -78,8 +79,9 @@ type Gui struct {
 
 // Options holds GUI initialization options.
 type Options struct {
-	Config      *config.Config
-	SessionName string
+	Config       *config.Config
+	ConfigLoader *config.Loader
+	SessionName  string
 }
 
 // New creates a new GUI instance.
@@ -165,11 +167,13 @@ func New(opts Options) (*Gui, error) {
 	chordHandler.Bind('l', "move_tab_right", "Move tab right")
 	chordHandler.Bind('u', "scroll_page_up", "Scroll page up")
 	chordHandler.Bind('d', "scroll_page_down", "Scroll page down")
-	// chordHandler.Bind('r', "rename_tab", "Rename tab") // TODO: not implemented yet
+	chordHandler.Bind('r', "reload_config", "Reload configuration")
+	// chordHandler.Bind('R', "rename_tab", "Rename tab") // TODO: not implemented yet
 
 	g := &Gui{
 		screen:         screen,
 		config:         cfg,
+		configLoader:   opts.ConfigLoader,
 		tabManager:     tabManager,
 		sessionManager: sessionManager,
 		statusBar:      sb,
@@ -457,6 +461,48 @@ func (g *Gui) handleDirectKeybinding(ev *tcell.EventKey) bool {
 }
 
 // forwardKeyToPTY sends a key event to the active terminal's PTY.
+// encodeKeyWithModifiers encodes a key with xterm-style modifier parameter.
+// Modifier encoding: 1 + (shift ? 1 : 0) + (alt ? 2 : 0) + (ctrl ? 4 : 0)
+// Results in: 2=Shift, 3=Alt, 4=Shift+Alt, 5=Ctrl, 6=Ctrl+Shift, 7=Ctrl+Alt, 8=Ctrl+Alt+Shift
+func encodeKeyWithModifiers(baseSeq []byte, mod tcell.ModMask) []byte {
+	// Calculate modifier value
+	modVal := 1
+	if mod&tcell.ModShift != 0 {
+		modVal += 1
+	}
+	if mod&tcell.ModAlt != 0 {
+		modVal += 2
+	}
+	if mod&tcell.ModCtrl != 0 {
+		modVal += 4
+	}
+
+	// If no modifiers, return base sequence
+	if modVal == 1 {
+		return baseSeq
+	}
+
+	// For sequences like ESC [ A (arrow keys), insert modifier before final char
+	// Result: ESC [ 1 ; <mod> A
+	if len(baseSeq) >= 3 && baseSeq[0] == 0x1b && baseSeq[1] == '[' {
+		finalChar := baseSeq[len(baseSeq)-1]
+		// Check if it's a simple sequence (ESC [ X) or extended (ESC [ N ~ or ESC [ N ; M ~)
+		if len(baseSeq) == 3 {
+			// Simple: ESC [ A -> ESC [ 1 ; mod A
+			return []byte{0x1b, '[', '1', ';', byte('0' + modVal), finalChar}
+		} else if baseSeq[len(baseSeq)-1] == '~' {
+			// Extended: ESC [ 5 ~ -> ESC [ 5 ; mod ~
+			// Insert ; mod before the ~
+			result := make([]byte, 0, len(baseSeq)+2)
+			result = append(result, baseSeq[:len(baseSeq)-1]...)
+			result = append(result, ';', byte('0'+modVal), '~')
+			return result
+		}
+	}
+
+	return baseSeq
+}
+
 func (g *Gui) forwardKeyToPTY(key tcell.Key, r rune, mod tcell.ModMask) {
 	tab := g.tabManager.ActiveTab()
 	if tab == nil {
@@ -466,38 +512,52 @@ func (g *Gui) forwardKeyToPTY(key tcell.Key, r rune, mod tcell.ModMask) {
 	// Convert key to bytes
 	var data []byte
 
+	// Handle Alt modifier for regular keys - send ESC prefix
+	// This must be checked before other key handling
+	hasAlt := mod&tcell.ModAlt != 0
+
 	// Handle special keys
 	switch key {
 	case tcell.KeyRune:
-		data = []byte(string(r))
+		if hasAlt {
+			// Alt+letter: send ESC followed by the character
+			data = []byte{0x1b, byte(r)}
+		} else {
+			data = []byte(string(r))
+		}
 	case tcell.KeyEnter:
 		data = []byte{'\r'}
 	case tcell.KeyBackspace, tcell.KeyBackspace2:
-		data = []byte{0x7f}
+		if hasAlt {
+			// Alt+Backspace: ESC + DEL (delete word backward)
+			data = []byte{0x1b, 0x7f}
+		} else {
+			data = []byte{0x7f}
+		}
 	case tcell.KeyTab:
 		data = []byte{'\t'}
 	case tcell.KeyEscape:
 		data = []byte{0x1b}
 	case tcell.KeyUp:
-		data = []byte{0x1b, '[', 'A'}
+		data = encodeKeyWithModifiers([]byte{0x1b, '[', 'A'}, mod)
 	case tcell.KeyDown:
-		data = []byte{0x1b, '[', 'B'}
+		data = encodeKeyWithModifiers([]byte{0x1b, '[', 'B'}, mod)
 	case tcell.KeyRight:
-		data = []byte{0x1b, '[', 'C'}
+		data = encodeKeyWithModifiers([]byte{0x1b, '[', 'C'}, mod)
 	case tcell.KeyLeft:
-		data = []byte{0x1b, '[', 'D'}
+		data = encodeKeyWithModifiers([]byte{0x1b, '[', 'D'}, mod)
 	case tcell.KeyHome:
-		data = []byte{0x1b, '[', 'H'}
+		data = encodeKeyWithModifiers([]byte{0x1b, '[', 'H'}, mod)
 	case tcell.KeyEnd:
-		data = []byte{0x1b, '[', 'F'}
+		data = encodeKeyWithModifiers([]byte{0x1b, '[', 'F'}, mod)
 	case tcell.KeyPgUp:
-		data = []byte{0x1b, '[', '5', '~'}
+		data = encodeKeyWithModifiers([]byte{0x1b, '[', '5', '~'}, mod)
 	case tcell.KeyPgDn:
-		data = []byte{0x1b, '[', '6', '~'}
+		data = encodeKeyWithModifiers([]byte{0x1b, '[', '6', '~'}, mod)
 	case tcell.KeyInsert:
-		data = []byte{0x1b, '[', '2', '~'}
+		data = encodeKeyWithModifiers([]byte{0x1b, '[', '2', '~'}, mod)
 	case tcell.KeyDelete:
-		data = []byte{0x1b, '[', '3', '~'}
+		data = encodeKeyWithModifiers([]byte{0x1b, '[', '3', '~'}, mod)
 	case tcell.KeyF1:
 		data = []byte{0x1b, 'O', 'P'}
 	case tcell.KeyF2:
@@ -507,21 +567,21 @@ func (g *Gui) forwardKeyToPTY(key tcell.Key, r rune, mod tcell.ModMask) {
 	case tcell.KeyF4:
 		data = []byte{0x1b, 'O', 'S'}
 	case tcell.KeyF5:
-		data = []byte{0x1b, '[', '1', '5', '~'}
+		data = encodeKeyWithModifiers([]byte{0x1b, '[', '1', '5', '~'}, mod)
 	case tcell.KeyF6:
-		data = []byte{0x1b, '[', '1', '7', '~'}
+		data = encodeKeyWithModifiers([]byte{0x1b, '[', '1', '7', '~'}, mod)
 	case tcell.KeyF7:
-		data = []byte{0x1b, '[', '1', '8', '~'}
+		data = encodeKeyWithModifiers([]byte{0x1b, '[', '1', '8', '~'}, mod)
 	case tcell.KeyF8:
-		data = []byte{0x1b, '[', '1', '9', '~'}
+		data = encodeKeyWithModifiers([]byte{0x1b, '[', '1', '9', '~'}, mod)
 	case tcell.KeyF9:
-		data = []byte{0x1b, '[', '2', '0', '~'}
+		data = encodeKeyWithModifiers([]byte{0x1b, '[', '2', '0', '~'}, mod)
 	case tcell.KeyF10:
-		data = []byte{0x1b, '[', '2', '1', '~'}
+		data = encodeKeyWithModifiers([]byte{0x1b, '[', '2', '1', '~'}, mod)
 	case tcell.KeyF11:
-		data = []byte{0x1b, '[', '2', '3', '~'}
+		data = encodeKeyWithModifiers([]byte{0x1b, '[', '2', '3', '~'}, mod)
 	case tcell.KeyF12:
-		data = []byte{0x1b, '[', '2', '4', '~'}
+		data = encodeKeyWithModifiers([]byte{0x1b, '[', '2', '4', '~'}, mod)
 	case tcell.KeyCtrlSpace:
 		data = []byte{0x00}
 	default:
@@ -591,13 +651,24 @@ func (g *Gui) handleMouseEvent(ev *tcell.EventMouse) {
 		g.lastPasteTime = time.Now()
 		g.pasteMu.Unlock()
 
-		debugLog("  -> Starting paste goroutine")
+		// Check bracketed paste mode before goroutine to capture terminal state
+		bracketedPaste := term.BracketedPasteMode()
+
+		debugLog("  -> Starting paste goroutine (bracketed=%v)", bracketedPaste)
 		// Run paste in goroutine to avoid blocking UI (powershell is slow)
 		go func() {
 			debugLog("  -> Paste goroutine: calling clipboard.Paste()")
 			if text, err := g.clipboard.Paste(); err == nil && text != "" {
 				debugLog("  -> Paste goroutine: got text len=%d", len(text))
-				tab.Write([]byte(text))
+				// If bracketed paste mode is enabled, wrap content
+				if bracketedPaste {
+					// ESC [200~ ... ESC [201~
+					tab.Write([]byte("\x1b[200~"))
+					tab.Write([]byte(text))
+					tab.Write([]byte("\x1b[201~"))
+				} else {
+					tab.Write([]byte(text))
+				}
 			}
 			g.Refresh()
 		}()
@@ -607,7 +678,14 @@ func (g *Gui) handleMouseEvent(ev *tcell.EventMouse) {
 	// Handle middle-click - paste from PRIMARY (keep for compatibility)
 	if buttons&tcell.Button2 != 0 {
 		if text, err := g.clipboard.PastePrimary(); err == nil && text != "" {
-			tab.Write([]byte(text))
+			// If bracketed paste mode is enabled, wrap content
+			if term.BracketedPasteMode() {
+				tab.Write([]byte("\x1b[200~"))
+				tab.Write([]byte(text))
+				tab.Write([]byte("\x1b[201~"))
+			} else {
+				tab.Write([]byte(text))
+			}
 		}
 		g.Refresh()
 		return
@@ -754,6 +832,8 @@ func (g *Gui) executeAction(action string) {
 		g.tabManager.MoveRight()
 	case "rename_tab":
 		// TODO: Implement inline rename
+	case "reload_config":
+		g.reloadConfig()
 	case "scroll_page_up":
 		g.scrollPageUp()
 	case "scroll_page_down":
@@ -882,6 +962,33 @@ func (g *Gui) scrollTop() {
 		term.ScrollToTop()
 		g.Refresh()
 	}
+}
+
+func (g *Gui) reloadConfig() {
+	if g.configLoader == nil {
+		g.statusBar.SetMessage("Config reload: no loader configured")
+		g.Refresh()
+		return
+	}
+
+	newConfig, err := g.configLoader.Reload()
+	if err != nil {
+		g.statusBar.SetMessage("Config error: " + err.Error())
+		g.Refresh()
+		return
+	}
+
+	// Update config
+	g.config = newConfig
+
+	// Re-apply keybindings
+	g.registry.Clear()
+	if err := loadKeybindingsFromConfig(g.registry, newConfig); err != nil {
+		keybindings.LoadDefaultPreset(g.registry)
+	}
+
+	g.statusBar.SetMessage("Config reloaded")
+	g.Refresh()
 }
 
 func (g *Gui) scrollBottom() {

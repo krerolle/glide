@@ -25,6 +25,13 @@ type Terminal struct {
 	altBuffer      *ScreenBuffer
 	usingAltBuffer bool
 
+	// Alternate screen saved state
+	altSavedCursor Position
+	altSavedStyle  tcell.Style
+
+	// Bracketed paste mode
+	bracketedPaste bool
+
 	// Scroll position for viewing scrollback
 	scrollOffset int
 
@@ -43,6 +50,7 @@ func NewTerminal(width, height int, scrollbackLines int) *Terminal {
 	t := &Terminal{
 		screen:       NewScreenBuffer(width, height),
 		scrollback:   NewScrollbackBuffer(scrollbackLines),
+		altBuffer:    NewScreenBuffer(width, height),
 		cursor:       Position{Row: 0, Col: 0},
 		selection:    NewSelection(),
 		width:        width,
@@ -74,6 +82,7 @@ func (t *Terminal) Resize(width, height int) {
 	t.width = width
 	t.height = height
 	t.screen.Resize(width, height)
+	t.altBuffer.Resize(width, height)
 	t.scrollBottom = height - 1
 
 	// Clamp cursor position
@@ -106,11 +115,22 @@ func (t *Terminal) GetCell(col, row int) Cell {
 	t.mu.RLock()
 	defer t.mu.RUnlock()
 
+	// Get the active buffer (main or alternate)
+	activeBuffer := t.screen
+	if t.usingAltBuffer {
+		activeBuffer = t.altBuffer
+	}
+
+	// In alternate screen mode, no scrollback
+	if t.usingAltBuffer {
+		return activeBuffer.GetCell(col, row)
+	}
+
 	scrollbackCount := t.scrollback.Count()
 
 	if t.scrollOffset == 0 {
 		// Not scrolled: show current screen buffer
-		return t.screen.GetCell(col, row)
+		return activeBuffer.GetCell(col, row)
 	}
 
 	// When scrolled: we show a mix of scrollback and screen buffer
@@ -133,7 +153,7 @@ func (t *Terminal) GetCell(col, row int) Cell {
 
 	// This row shows screen buffer content
 	screenRow := row - linesToShowFromScrollback
-	return t.screen.GetCell(col, screenRow)
+	return activeBuffer.GetCell(col, screenRow)
 }
 
 // GetLine returns the line at the given screen row.
@@ -143,11 +163,22 @@ func (t *Terminal) GetLine(row int) *Line {
 	t.mu.RLock()
 	defer t.mu.RUnlock()
 
+	// Get the active buffer (main or alternate)
+	activeBuffer := t.screen
+	if t.usingAltBuffer {
+		activeBuffer = t.altBuffer
+	}
+
+	// In alternate screen mode, no scrollback
+	if t.usingAltBuffer {
+		return activeBuffer.GetLine(row)
+	}
+
 	scrollbackCount := t.scrollback.Count()
 
 	if t.scrollOffset == 0 {
 		// Not scrolled: show current screen buffer
-		return t.screen.GetLine(row)
+		return activeBuffer.GetLine(row)
 	}
 
 	// When scrolled: we show a mix of scrollback and screen buffer
@@ -175,7 +206,7 @@ func (t *Terminal) GetLine(row int) *Line {
 	// This row shows screen buffer content
 	// Adjust: row in screen = row - linesToShowFromScrollback
 	screenRow := row - linesToShowFromScrollback
-	return t.screen.GetLine(screenRow)
+	return activeBuffer.GetLine(screenRow)
 }
 
 // Cursor returns the cursor position.
@@ -249,37 +280,129 @@ func (t *Terminal) ScrollbackCount() int {
 	return t.scrollback.Count()
 }
 
+// InAlternateScreen returns true if the terminal is using the alternate screen buffer.
+func (t *Terminal) InAlternateScreen() bool {
+	t.mu.RLock()
+	defer t.mu.RUnlock()
+	return t.usingAltBuffer
+}
+
+// EnterAlternateScreen switches to the alternate screen buffer.
+// If saveCursor is true, the cursor position is saved before switching.
+func (t *Terminal) EnterAlternateScreen(saveCursor bool) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.enterAlternateScreenLocked(saveCursor)
+}
+
+// enterAlternateScreenLocked is the internal version called with lock held.
+func (t *Terminal) enterAlternateScreenLocked(saveCursor bool) {
+	if t.usingAltBuffer {
+		return // Already in alternate screen
+	}
+
+	// Save cursor if requested (mode 1049)
+	if saveCursor {
+		t.savedCursor = t.cursor
+		t.savedStyle = t.cursorStyle
+	}
+
+	// Switch to alternate buffer
+	t.usingAltBuffer = true
+	t.altBuffer.Clear()
+
+	// Reset cursor for alternate screen
+	t.cursor = Position{Row: 0, Col: 0}
+
+	// Disable scrollback in alternate mode
+	t.scrollOffset = 0
+}
+
+// LeaveAlternateScreen switches back to the main screen buffer.
+// If restoreCursor is true, the cursor position is restored.
+func (t *Terminal) LeaveAlternateScreen(restoreCursor bool) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.leaveAlternateScreenLocked(restoreCursor)
+}
+
+// leaveAlternateScreenLocked is the internal version called with lock held.
+func (t *Terminal) leaveAlternateScreenLocked(restoreCursor bool) {
+	if !t.usingAltBuffer {
+		return // Not in alternate screen
+	}
+
+	// Switch back to main buffer
+	t.usingAltBuffer = false
+
+	// Restore cursor if requested (mode 1049)
+	if restoreCursor {
+		t.cursor = t.savedCursor
+		t.cursorStyle = t.savedStyle
+	}
+}
+
+// SetBracketedPasteMode enables or disables bracketed paste mode.
+func (t *Terminal) SetBracketedPasteMode(enabled bool) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.bracketedPaste = enabled
+}
+
+// setBracketedPasteModeLocked is the internal version called with lock held.
+func (t *Terminal) setBracketedPasteModeLocked(enabled bool) {
+	t.bracketedPaste = enabled
+}
+
+// BracketedPasteMode returns true if bracketed paste mode is enabled.
+func (t *Terminal) BracketedPasteMode() bool {
+	t.mu.RLock()
+	defer t.mu.RUnlock()
+	return t.bracketedPaste
+}
+
+// activeBuffer returns the currently active screen buffer (main or alternate).
+// Must be called with lock held.
+func (t *Terminal) activeBuffer() *ScreenBuffer {
+	if t.usingAltBuffer {
+		return t.altBuffer
+	}
+	return t.screen
+}
+
 // MarkDirty marks all lines as needing redraw.
 func (t *Terminal) MarkDirty() {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	t.screen.MarkAllDirty()
+	t.activeBuffer().MarkAllDirty()
 }
 
 // Clear clears the terminal screen.
 func (t *Terminal) Clear() {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	t.screen.Clear()
+	t.activeBuffer().Clear()
 	t.cursor = Position{Row: 0, Col: 0}
 }
 
 // putChar writes a character at the cursor position.
 func (t *Terminal) putChar(r rune) {
+	buf := t.activeBuffer()
 	if t.cursor.Col >= t.width {
 		t.newline()
 		t.cursor.Col = 0
 	}
 
-	t.screen.SetCell(t.cursor.Col, t.cursor.Row, r, t.cursorStyle)
+	buf.SetCell(t.cursor.Col, t.cursor.Row, r, t.cursorStyle)
 	t.cursor.Col++
 }
 
 // newline handles line feed.
 func (t *Terminal) newline() {
+	buf := t.activeBuffer()
 	if t.cursor.Row >= t.scrollBottom {
 		// Scroll up
-		scrolled := t.screen.ScrollUp(1)
+		scrolled := buf.ScrollUp(1)
 		t.scrollback.AppendLines(scrolled)
 	} else {
 		t.cursor.Row++
@@ -375,35 +498,37 @@ func (t *Terminal) restoreCursor() {
 
 // eraseInLine erases part of the current line.
 func (t *Terminal) eraseInLine(mode int) {
+	buf := t.activeBuffer()
 	switch mode {
 	case 0: // Erase from cursor to end of line
 		for col := t.cursor.Col; col < t.width; col++ {
-			t.screen.SetCell(col, t.cursor.Row, ' ', tcell.StyleDefault)
+			buf.SetCell(col, t.cursor.Row, ' ', tcell.StyleDefault)
 		}
 	case 1: // Erase from start to cursor
 		for col := 0; col <= t.cursor.Col; col++ {
-			t.screen.SetCell(col, t.cursor.Row, ' ', tcell.StyleDefault)
+			buf.SetCell(col, t.cursor.Row, ' ', tcell.StyleDefault)
 		}
 	case 2: // Erase entire line
-		t.screen.ClearLine(t.cursor.Row)
+		buf.ClearLine(t.cursor.Row)
 	}
 }
 
 // eraseInDisplay erases part of the display.
 func (t *Terminal) eraseInDisplay(mode int) {
+	buf := t.activeBuffer()
 	switch mode {
 	case 0: // Erase from cursor to end of display
 		t.eraseInLine(0)
 		for row := t.cursor.Row + 1; row < t.height; row++ {
-			t.screen.ClearLine(row)
+			buf.ClearLine(row)
 		}
 	case 1: // Erase from start to cursor
 		for row := 0; row < t.cursor.Row; row++ {
-			t.screen.ClearLine(row)
+			buf.ClearLine(row)
 		}
 		t.eraseInLine(1)
 	case 2, 3: // Erase entire display
-		t.screen.Clear()
+		buf.Clear()
 	}
 }
 

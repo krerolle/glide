@@ -1,0 +1,132 @@
+//go:build tests
+
+package terminal
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+)
+
+func TestNewTerminal(t *testing.T) {
+	term := NewTerminal(80, 24, 1000)
+	assert.NotNil(t, term)
+	assert.NotNil(t, term.screen)
+	assert.NotNil(t, term.altBuffer)
+	assert.Equal(t, 80, term.width)
+	assert.Equal(t, 24, term.height)
+	assert.False(t, term.InAlternateScreen())
+	assert.False(t, term.BracketedPasteMode())
+}
+
+func TestAlternateScreenBuffer(t *testing.T) {
+	term := NewTerminal(80, 24, 1000)
+
+	t.Run("initial state is main buffer", func(t *testing.T) {
+		assert.False(t, term.InAlternateScreen())
+	})
+
+	t.Run("enter alternate screen", func(t *testing.T) {
+		term.EnterAlternateScreen(true)
+		assert.True(t, term.InAlternateScreen())
+	})
+
+	t.Run("leave alternate screen", func(t *testing.T) {
+		term.LeaveAlternateScreen(true)
+		assert.False(t, term.InAlternateScreen())
+	})
+}
+
+func TestAlternateBufferIsolation(t *testing.T) {
+	term := NewTerminal(80, 24, 1000)
+
+	term.Write([]byte("Main buffer content"))
+	mainLine := term.GetLine(0)
+	mainContent := mainLine.String()
+
+	term.EnterAlternateScreen(true)
+	altLine := term.GetLine(0)
+	altContent := altLine.String()
+	assert.Empty(t, strings.TrimSpace(altContent), "alternate buffer should start empty")
+
+	term.Write([]byte("Alt buffer content"))
+	altAfterWrite := term.GetLine(0)
+	assert.Contains(t, altAfterWrite.String(), "Alt buffer content")
+
+	term.LeaveAlternateScreen(true)
+	restored := term.GetLine(0)
+	assert.Contains(t, restored.String(), "Main buffer content", "main buffer should be restored")
+	assert.Equal(t, mainContent, restored.String())
+}
+
+func TestCursorSaveRestore(t *testing.T) {
+	term := NewTerminal(80, 24, 1000)
+
+	term.cursor.Col = 10
+	term.cursor.Row = 5
+
+	term.EnterAlternateScreen(true)
+	assert.Equal(t, 0, term.cursor.Col, "cursor should reset on alt screen")
+	assert.Equal(t, 0, term.cursor.Row, "cursor should reset on alt screen")
+
+	term.cursor.Col = 20
+	term.cursor.Row = 10
+
+	term.LeaveAlternateScreen(true)
+	assert.Equal(t, 10, term.cursor.Col, "cursor should be restored")
+	assert.Equal(t, 5, term.cursor.Row, "cursor should be restored")
+}
+
+func TestBracketedPasteMode(t *testing.T) {
+	term := NewTerminal(80, 24, 1000)
+
+	t.Run("initially disabled", func(t *testing.T) {
+		assert.False(t, term.BracketedPasteMode())
+	})
+
+	t.Run("can enable", func(t *testing.T) {
+		term.SetBracketedPasteMode(true)
+		assert.True(t, term.BracketedPasteMode())
+	})
+
+	t.Run("can disable", func(t *testing.T) {
+		term.SetBracketedPasteMode(false)
+		assert.False(t, term.BracketedPasteMode())
+	})
+}
+
+func TestPrivateModeSequences(t *testing.T) {
+	term := NewTerminal(80, 24, 1000)
+
+	t.Run("CSI ?1049h enters alternate screen", func(t *testing.T) {
+		term.Write([]byte("\x1b[?1049h"))
+		assert.True(t, term.InAlternateScreen())
+	})
+
+	t.Run("CSI ?1049l leaves alternate screen", func(t *testing.T) {
+		term.Write([]byte("\x1b[?1049l"))
+		assert.False(t, term.InAlternateScreen())
+	})
+
+	t.Run("CSI ?2004h enables bracketed paste", func(t *testing.T) {
+		term.Write([]byte("\x1b[?2004h"))
+		assert.True(t, term.BracketedPasteMode())
+	})
+
+	t.Run("CSI ?2004l disables bracketed paste", func(t *testing.T) {
+		term.Write([]byte("\x1b[?2004l"))
+		assert.False(t, term.BracketedPasteMode())
+	})
+}
+
+func TestAltBufferResize(t *testing.T) {
+	term := NewTerminal(80, 24, 1000)
+
+	term.EnterAlternateScreen(true)
+	term.Write([]byte("test"))
+
+	term.Resize(100, 30)
+	assert.Equal(t, 100, term.width)
+	assert.Equal(t, 30, term.height)
+}

@@ -169,8 +169,9 @@ func runGlide(cmd *cobra.Command, args []string) error {
 
 	// Create GUI
 	g, err := gui.New(gui.Options{
-		Config:      cfg,
-		SessionName: session,
+		Config:       cfg,
+		ConfigLoader: loader,
+		SessionName:  session,
 	})
 	if err != nil {
 		return fmt.Errorf("failed to create GUI: %w", err)

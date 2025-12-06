@@ -17,13 +17,14 @@ const (
 
 // ANSIParser parses ANSI escape sequences.
 type ANSIParser struct {
-	terminal *Terminal
-	state    int
-	params   []int
-	param    string
-	oscData  string
-	utf8Buf  []byte // buffer for UTF-8 multi-byte sequences
-	utf8Need int    // number of bytes needed to complete UTF-8 sequence
+	terminal    *Terminal
+	state       int
+	params      []int
+	param       string
+	oscData     string
+	utf8Buf     []byte // buffer for UTF-8 multi-byte sequences
+	utf8Need    int    // number of bytes needed to complete UTF-8 sequence
+	privateMode bool   // true when CSI sequence starts with '?'
 }
 
 // NewANSIParser creates a new ANSI parser for a terminal.
@@ -164,13 +165,21 @@ func (p *ANSIParser) handleCSI(b byte) {
 		p.pushParam()
 		p.state = stateCSIParam
 	case b == '?':
-		// Private mode marker, ignore for now
+		// Private mode marker for DEC sequences
+		p.privateMode = true
+		p.state = stateCSIParam
 	case b >= 0x40 && b <= 0x7E:
 		// Final byte
 		p.pushParam()
-		p.executeCSI(b)
+		if p.privateMode {
+			p.executePrivateCSI(b)
+		} else {
+			p.executeCSI(b)
+		}
+		p.privateMode = false
 		p.state = stateGround
 	default:
+		p.privateMode = false
 		p.state = stateGround
 	}
 }
@@ -277,6 +286,61 @@ func (p *ANSIParser) executeCSI(final byte) {
 		if p.terminal.cursor.Col < 0 {
 			p.terminal.cursor.Col = 0
 		}
+	}
+}
+
+// executePrivateCSI executes a private CSI sequence (CSI ? ... h/l).
+func (p *ANSIParser) executePrivateCSI(final byte) {
+	// Handle each parameter as a mode number
+	for _, mode := range p.params {
+		switch final {
+		case 'h': // DECSET - Set private mode
+			p.setPrivateMode(mode, true)
+		case 'l': // DECRST - Reset private mode
+			p.setPrivateMode(mode, false)
+		}
+	}
+}
+
+// setPrivateMode sets or resets a private DEC mode.
+func (p *ANSIParser) setPrivateMode(mode int, set bool) {
+	switch mode {
+	case 1: // DECCKM - Application cursor keys
+		// TODO: Track cursor key mode
+	case 7: // DECAWM - Auto-wrap mode
+		// TODO: Track auto-wrap mode
+	case 12: // Cursor blinking
+		// Ignore
+	case 25: // DECTCEM - Cursor visible
+		// TODO: Track cursor visibility
+	case 47: // Use alternate screen buffer (older)
+		if set {
+			p.terminal.enterAlternateScreenLocked(false)
+		} else {
+			p.terminal.leaveAlternateScreenLocked(false)
+		}
+	case 1000, 1002, 1003, 1006, 1015: // Mouse tracking modes
+		// TODO: Track mouse mode
+	case 1047: // Use alternate screen buffer (variant)
+		if set {
+			p.terminal.enterAlternateScreenLocked(false)
+		} else {
+			p.terminal.leaveAlternateScreenLocked(false)
+		}
+	case 1048: // Save/restore cursor
+		if set {
+			p.terminal.saveCursor()
+		} else {
+			p.terminal.restoreCursor()
+		}
+	case 1049: // Save cursor and use alternate screen buffer (combined)
+		if set {
+			p.terminal.enterAlternateScreenLocked(true)
+		} else {
+			p.terminal.leaveAlternateScreenLocked(true)
+		}
+	case 2004: // Bracketed paste mode
+		p.terminal.setBracketedPasteModeLocked(set)
 	}
 }
 

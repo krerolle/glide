@@ -6,10 +6,14 @@ import (
 	"os"
 	"os/exec"
 	"strings"
+	"sync"
 )
 
 type linuxClipboard struct {
-	isWSL bool
+	isWSL         bool
+	hasWin32yank  bool
+	win32yankPath string
+	detectOnce    sync.Once
 }
 
 func newClipboard() Clipboard {
@@ -24,6 +28,25 @@ func newClipboard() Clipboard {
 	}
 
 	return &linuxClipboard{isWSL: isWSL}
+}
+
+// detectWin32yank checks if win32yank.exe is available for faster clipboard access
+func (c *linuxClipboard) detectWin32yank() {
+	c.detectOnce.Do(func() {
+		// Check common locations for win32yank.exe
+		paths := []string{
+			"win32yank.exe", // In PATH
+			"/mnt/c/Users/" + os.Getenv("USER") + "/bin/win32yank.exe",
+			"/mnt/c/Windows/System32/win32yank.exe",
+		}
+		for _, p := range paths {
+			if path, err := exec.LookPath(p); err == nil {
+				c.hasWin32yank = true
+				c.win32yankPath = path
+				return
+			}
+		}
+	})
 }
 
 // Copy copies text to the clipboard.
@@ -62,14 +85,35 @@ func (c *linuxClipboard) PastePrimary() (string, error) {
 
 // copyWSL copies text using Windows clipboard via clip.exe
 func (c *linuxClipboard) copyWSL(text string) error {
+	c.detectWin32yank()
+
+	if c.hasWin32yank {
+		cmd := exec.Command(c.win32yankPath, "-i", "--crlf")
+		cmd.Stdin = strings.NewReader(text)
+		return cmd.Run()
+	}
+
 	cmd := exec.Command("clip.exe")
 	cmd.Stdin = strings.NewReader(text)
 	return cmd.Run()
 }
 
-// pasteWSL pastes text using Windows clipboard via powershell
+// pasteWSL pastes text using Windows clipboard
+// Uses win32yank.exe if available (much faster than PowerShell)
 func (c *linuxClipboard) pasteWSL() (string, error) {
-	cmd := exec.Command("powershell.exe", "-NoProfile", "-Command", "Get-Clipboard")
+	c.detectWin32yank()
+
+	if c.hasWin32yank {
+		cmd := exec.Command(c.win32yankPath, "-o", "--lf")
+		out, err := cmd.Output()
+		if err != nil {
+			return "", err
+		}
+		return string(out), nil
+	}
+
+	// Fallback to PowerShell (slower but always available)
+	cmd := exec.Command("powershell.exe", "-NoProfile", "-NoLogo", "-NonInteractive", "-Command", "Get-Clipboard -Raw")
 	out, err := cmd.Output()
 	if err != nil {
 		return "", err

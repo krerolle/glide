@@ -169,6 +169,10 @@ func (h *ChordHandler) handlePending(key tcell.Key, r rune, mod tcell.ModMask) (
 	} else if key == tcell.KeyRune && lookupRune >= 'A' && lookupRune <= 'Z' {
 		// Also handle uppercase rune input
 		lookupRune = lookupRune - 'A' + 'a'
+	} else if key == tcell.KeyBackspace {
+		// Ctrl+H is often sent as Backspace (ASCII 8)
+		// Treat it as 'h' for chord binding purposes
+		lookupRune = 'h'
 	}
 
 	if action, ok := h.bindings[lookupRune]; ok {
