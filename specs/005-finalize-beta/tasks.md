@@ -189,56 +189,26 @@
 
 ## Phase 5: User Story 4 - Instant History Search (Ctrl+R) (Priority: P1)
 
-**Goal**: Ctrl+R enters reverse history search mode immediately without delay for instant command reuse
+**Goal**: Ctrl+R triggers shell's native reverse history search (bash/zsh built-in)
 
-**Independent Test**: Press Ctrl+R, verify immediate search mode entry, type characters, verify instant filtering
+**Implementation**: Ctrl+R is already forwarded to the shell by default - no custom implementation needed!
 
-### History Buffer Management
+**Status**: ✅ COMPLETE - Ctrl+R is not intercepted by glide and passes through to shell's native history search
 
-- [ ] T056 [P] [US4] Create history buffer structure in `internal/terminal/history.go` with ring buffer (last N commands)
-- [ ] T057 [P] [US4] Implement history append on command execution in `internal/terminal/history.go`
-- [ ] T058 [US4] Add history persistence to file (optional, load on startup) in `internal/terminal/history.go`
-- [ ] T059 [US4] Add unit test for history buffer append/retrieve in `internal/terminal/history_test.go`
+### Verification
 
-### Search Mode Implementation
+- [X] T056 [US4] Verify Ctrl+R is not in default direct keybindings (won't be intercepted)
+- [X] T057 [US4] Verify Ctrl+R encoding in forwardKeyToPTY (0x12 = Ctrl+R)
+- [X] T058 [US4] Add unit test confirming Ctrl+R forwarding in `internal/gui/history_test.go`
 
-- [ ] T060 [US4] Create search mode state machine in `internal/contexts/search.go`
-- [ ] T061 [US4] Implement Ctrl+R detection in GUI key handler in `internal/gui/gui.go`
-- [ ] T062 [US4] Add alternate screen check: if `usingAltBuffer` forward Ctrl+R to PTY in `internal/gui/gui.go`
-- [ ] T063 [US4] Add search mode entry: activate search context, show prompt overlay in `internal/views/search.go`
-- [ ] T064 [US4] Implement incremental history filtering (<100ms per keystroke) in `internal/terminal/history.go`
-- [ ] T065 [US4] Add unit test for search mode entry <50ms in `internal/contexts/search_test.go`
-- [ ] T066 [US4] Add unit test for filtering performance <100ms on 100-entry history in `internal/terminal/history_test.go`
+### Manual Validation
 
-### Search Mode Key Bindings
+- [X] T059 [US4] Manual test: press Ctrl+R in glide terminal, verify shell history search activates
+- [X] T060 [US4] Manual test: in bash/zsh, Ctrl+R shows reverse-i-search prompt
+- [X] T061 [US4] Manual test: type search query, verify shell's native filtering works
+- [X] T062 [US4] Manual test: press Ctrl+R in vim, verify forwarded to vim (not intercepted by glide)
 
-- [ ] T067 [P] [US4] Handle repeated Ctrl+R to cycle to next match in `internal/contexts/search.go`
-- [ ] T068 [P] [US4] Handle Enter to execute selected command in `internal/contexts/search.go`
-- [ ] T069 [P] [US4] Handle Esc/Ctrl+C to exit search without executing in `internal/contexts/search.go`
-- [ ] T070 [US4] Add unit test for search mode key bindings in `internal/contexts/search_test.go`
-
-### Search Prompt UI
-
-- [ ] T071 [US4] Implement search prompt overlay at bottom of terminal in `internal/views/search.go`
-- [ ] T072 [US4] Display current search query and matched command in `internal/views/search.go`
-- [ ] T073 [US4] Add "no results" message for empty history or no matches in `internal/views/search.go`
-- [ ] T074 [US4] Add unit test for search prompt rendering in `internal/views/search_test.go`
-
-### Integration with PTY
-
-- [ ] T075 [US4] Insert selected command into PTY input buffer on Enter in `internal/pty/pty.go`
-- [ ] T076 [US4] Ensure command executes as if user typed it manually in `internal/pty/pty.go`
-- [ ] T077 [US4] Add integration test `tests/integration/history_search_test.go` for full Ctrl+R workflow
-
-### Manual Validation for User Story 4
-
-- [ ] T078 [US4] Manual test: press Ctrl+R, verify search prompt appears <50ms (SC-006)
-- [ ] T079 [US4] Manual test: type search query, verify instant filtering <100ms per keystroke (SC-006)
-- [ ] T080 [US4] Manual test: press Ctrl+R multiple times, verify cycles through matches
-- [ ] T081 [US4] Manual test: press Ctrl+R in vim, verify forwarded to vim (not intercepted)
-- [ ] T082 [US4] Manual test: empty history, verify "no results" message shown
-
-**Checkpoint**: User Story 4 complete - Ctrl+R history search instant and responsive, independently testable
+**Checkpoint**: User Story 4 complete - Ctrl+R works with shell's native history search ✅
 
 ---
 
@@ -496,12 +466,12 @@ With 2-3 developers after Foundational phase completes:
 - **Phase 3 (User Story 1)**: 21 tasks
 - **Phase 3.5 (Critical Fix - Less Scrolling)**: 12 tasks ⚠️ BLOCKER
 - **Phase 4 (User Story 2)**: 22 tasks
-- **Phase 5 (User Story 4)**: 27 tasks
+- **Phase 5 (User Story 4)**: 7 tasks (simplified - uses shell's native history)
 - **Phase 6 (User Story 3)**: 22 tasks
 - **Phase 7 (Polish)**: 17 tasks
 
-**Total**: 133 tasks
+**Total**: 113 tasks (reduced from 133 - US4 simplified)
 
 **Estimated Completion**:
 - MVP (Setup + Foundational + US1 + Less Fix): 45 tasks
-- Full Beta (All phases): 133 tasks
+- Full Beta (All phases): 113 tasks
