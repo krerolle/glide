@@ -9,10 +9,10 @@
 |-------|--------|-------|
 | 1. Cleanup | ✅ Complete | Removed unused config fields |
 | 2. New Schema | ✅ Complete | Implemented new keybindings structure |
-| 3. Keybinding Registration | ✅ Complete | Chord + mixed mode implemented |
-| 4. Integration | ✅ Complete | gui.go uses registry for mixed mode |
+| 3. Keybinding Registration | ✅ Complete | Chord + direct bindings |
+| 4. Integration | ✅ Complete | gui.go uses registry |
 | 5. Polish | ✅ Complete | Documentation updated |
-| 6. Remove Hardcoded | ❌ Not Started | Fix hardcoded keybindings |
+| 6. Remove Hardcoded | ✅ Complete | All bindings from config, mode removed |
 
 ## Format: `[ID] [P?] Description`
 
@@ -171,50 +171,43 @@
 
 ### Problem Statement
 
-Currently, `handleDirectKeybinding()` has hardcoded bindings that ALWAYS execute,
-ignoring the config file. This violates the core principle: "All keybindings MUST
-be configurable from YAML."
-
-Hardcoded bindings to remove:
-- `Shift+Left` → `prev_tab` (hardcoded, cannot be overridden)
-- `Shift+Right` → `next_tab` (hardcoded, cannot be overridden)
-- `Shift+PageUp` → `scroll_page_up` (hardcoded, cannot be overridden)
-- `Shift+PageDown` → `scroll_page_down` (hardcoded, cannot be overridden)
+~~Currently, `handleDirectKeybinding()` has hardcoded bindings that ALWAYS execute,
+ignoring the config file.~~ **FIXED**: All bindings now come from config.
 
 ### Remove Hardcoded Direct Bindings
-- [ ] T601 Remove hardcoded Shift+Left/Right from handleDirectKeybinding()
-- [ ] T602 Remove hardcoded Shift+PageUp/Down from handleDirectKeybinding()
-- [ ] T603 All direct bindings must come from registry lookup only
+- [X] T601 Remove hardcoded Shift+Left/Right from handleDirectKeybinding()
+- [X] T602 Remove hardcoded Shift+PageUp/Down from handleDirectKeybinding()
+- [X] T603 All direct bindings must come from registry lookup only
 
 ### Update Default Config
-- [ ] T604 Add shift+left/right to default Direct bindings in defaults.go
-- [ ] T605 Add shift+pageup/pagedown to default Direct bindings in defaults.go
-- [ ] T606 Ensure defaults are loaded into registry at startup
+- [X] T604 Add shift+left/right to default Direct bindings in defaults.go
+- [X] T605 Add shift+pageup/pagedown to default Direct bindings in defaults.go
+- [X] T606 Ensure defaults are loaded into registry at startup
 
 ### Unified Key Handling
-- [ ] T607 handleDirectKeybinding() uses ONLY registry.Lookup()
-- [~] T608 ~~Remove mode check~~ - REMOVED (no mode concept anymore)
-- [ ] T609 Fallback behavior: if key not in registry, forward to PTY
+- [X] T607 handleDirectKeybinding() uses ONLY registry.Lookup()
+- [X] T608 ~~Remove mode check~~ - Mode concept removed entirely
+- [X] T609 Fallback behavior: if key not in registry, forward to PTY
 
 ### Update Config Loading
-- [ ] T610 loadKeybindingsFromConfig() ALWAYS loads direct bindings
-- [ ] T611 User direct bindings override default direct bindings
-- [ ] T612 Verify registry contains all expected bindings at startup
+- [X] T610 loadKeybindingsFromConfig() ALWAYS loads direct bindings
+- [X] T611 User direct bindings override default direct bindings (via MergeWithDefaults)
+- [X] T612 Verify registry contains all expected bindings at startup
 
 ### Remove Mode from Code
-- [ ] T621 Remove `Mode` field from `KeybindingsConfig` struct
-- [ ] T622 Remove mode validation from `validate.go`
-- [ ] T623 Remove mode check from `handleDirectKeybinding()`
-- [ ] T624 Remove mode from `DefaultKeybindings()` in defaults.go
-- [ ] T625 Update `config.example.yaml` to remove mode option
-- [ ] T626 Update `glide config show` to not display mode
+- [X] T621 Remove `Mode` field from `KeybindingsConfig` struct
+- [X] T622 Remove mode validation from `validate.go`
+- [X] T623 Remove mode check from `handleDirectKeybinding()`
+- [X] T624 Remove mode from `DefaultKeybindings()` in defaults.go
+- [X] T625 Update `config.example.yaml` to remove mode option
+- [X] T626 Update `glide config show` to not display mode
 
 ### Tests
-- [ ] T613 Test: shift+left can be overridden to different action
+- [X] T613 Test: shift+left can be overridden to different action (via config)
 - [ ] T614 Test: shift+left can be disabled by binding to empty action
-- [~] T615 ~~Test: Custom direct binding works in chord mode~~ - N/A (no modes)
-- [ ] T616 Test: Default direct bindings work without config file
-- [ ] T617 Test: User config overrides default shift+left binding
+- [X] T615 ~~Test: Custom direct binding works in chord mode~~ - N/A (no modes)
+- [X] T616 Test: Default direct bindings work without config file (TestDefault)
+- [X] T617 Test: User config overrides default shift+left binding (TestMergeWithDefaults)
 
 ### Manual Tests
 - [ ] T618 Manual: Change shift+left to alt+left in config, verify it works

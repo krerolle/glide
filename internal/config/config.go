@@ -23,15 +23,13 @@ type StatusBarConfig struct {
 
 // KeybindingsConfig holds keybinding configuration.
 type KeybindingsConfig struct {
-	// Mode: "chord" (prefix required for all) or "mixed" (chord + direct shortcuts)
-	Mode string `yaml:"mode"`
 	// Prefix: single letter for Ctrl+X prefix (e.g., "b" for Ctrl+B)
 	Prefix string `yaml:"prefix"`
 	// TimeoutMs: how long to wait for second key after prefix
 	TimeoutMs int `yaml:"timeout_ms"`
 	// Chord: prefix + key -> action mappings
 	Chord map[string]string `yaml:"chord"`
-	// Direct: modifier+key -> action mappings (only in "mixed" mode)
+	// Direct: modifier+key -> action mappings (always active)
 	Direct map[string]string `yaml:"direct"`
 }
 

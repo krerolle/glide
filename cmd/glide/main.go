@@ -97,18 +97,15 @@ var configShowCmd = &cobra.Command{
 		fmt.Printf("  position: %s\n", cfg.StatusBar.Position)
 		fmt.Printf("  use_nerd_fonts: %t\n", cfg.StatusBar.UseNerdFonts)
 		fmt.Printf("\nKeybindings:\n")
-		fmt.Printf("  mode: %s\n", cfg.Keybindings.Mode)
 		fmt.Printf("  prefix: Ctrl+%s\n", cfg.Keybindings.Prefix)
 		fmt.Printf("  timeout_ms: %d\n", cfg.Keybindings.TimeoutMs)
 		fmt.Printf("  chord bindings:\n")
 		for key, action := range cfg.Keybindings.Chord {
 			fmt.Printf("    %s: %s\n", key, action)
 		}
-		if len(cfg.Keybindings.Direct) > 0 {
-			fmt.Printf("  direct bindings:\n")
-			for key, action := range cfg.Keybindings.Direct {
-				fmt.Printf("    %s: %s\n", key, action)
-			}
+		fmt.Printf("  direct bindings:\n")
+		for key, action := range cfg.Keybindings.Direct {
+			fmt.Printf("    %s: %s\n", key, action)
 		}
 
 		return nil

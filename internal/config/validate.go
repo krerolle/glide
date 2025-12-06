@@ -108,19 +108,6 @@ func validateStatusBar(sb *StatusBarConfig) error {
 func validateKeybindings(kb *KeybindingsConfig) error {
 	var errs []error
 
-	// Validate mode
-	validModes := map[string]bool{
-		"chord": true,
-		"mixed": true,
-	}
-	if kb.Mode != "" && !validModes[kb.Mode] {
-		errs = append(errs, &ValidationError{
-			Field:   "keybindings.mode",
-			Value:   kb.Mode,
-			Message: "must be one of: chord, mixed",
-		})
-	}
-
 	// Validate prefix (must be single lowercase letter)
 	if kb.Prefix != "" {
 		if len(kb.Prefix) != 1 || !isLowerLetter(kb.Prefix[0]) {

@@ -17,8 +17,10 @@ func TestDefault(t *testing.T) {
 	assert.Equal(t, 10000, cfg.General.ScrollbackLines)
 	assert.NotEmpty(t, cfg.General.Shell)
 	assert.Equal(t, "xterm-256color", cfg.General.TermType)
-	assert.Equal(t, "chord", cfg.Keybindings.Mode)
 	assert.Equal(t, "b", cfg.Keybindings.Prefix)
+	// Default direct bindings
+	assert.Equal(t, "prev_tab", cfg.Keybindings.Direct["shift+left"])
+	assert.Equal(t, "next_tab", cfg.Keybindings.Direct["shift+right"])
 }
 
 func TestValidate_ValidConfig(t *testing.T) {
@@ -34,15 +36,6 @@ func TestValidate_InvalidScrollbackLines(t *testing.T) {
 	err := Validate(cfg)
 	assert.Error(t, err)
 	assert.Contains(t, err.Error(), "scrollback_lines")
-}
-
-func TestValidate_InvalidMode(t *testing.T) {
-	cfg := Default()
-	cfg.Keybindings.Mode = "invalid"
-
-	err := Validate(cfg)
-	assert.Error(t, err)
-	assert.Contains(t, err.Error(), "mode")
 }
 
 func TestValidate_InvalidPrefix(t *testing.T) {
@@ -88,10 +81,11 @@ func TestLoader_LoadFrom_ValidYAML(t *testing.T) {
 general:
   scrollback_lines: 20000
 keybindings:
-  mode: mixed
   prefix: g
   chord:
     t: new_tab
+  direct:
+    ctrl+t: new_tab
 `
 	err := os.WriteFile(configPath, []byte(yamlContent), 0644)
 	require.NoError(t, err)
@@ -101,9 +95,12 @@ keybindings:
 
 	require.NoError(t, err)
 	assert.Equal(t, 20000, cfg.General.ScrollbackLines)
-	assert.Equal(t, "mixed", cfg.Keybindings.Mode)
 	assert.Equal(t, "g", cfg.Keybindings.Prefix)
 	assert.Equal(t, "new_tab", cfg.Keybindings.Chord["t"])
+	// User direct binding overrides nothing, but is present
+	assert.Equal(t, "new_tab", cfg.Keybindings.Direct["ctrl+t"])
+	// Default direct bindings are merged
+	assert.Equal(t, "prev_tab", cfg.Keybindings.Direct["shift+left"])
 }
 
 func TestLoader_LoadFrom_InvalidYAML(t *testing.T) {
@@ -145,6 +142,9 @@ func TestMergeWithDefaults(t *testing.T) {
 			Chord: map[string]string{
 				"z": "quit", // Add new binding
 			},
+			Direct: map[string]string{
+				"ctrl+t": "new_tab", // Add custom direct binding
+			},
 		},
 	}
 
@@ -158,7 +158,10 @@ func TestMergeWithDefaults(t *testing.T) {
 	assert.Equal(t, "new_tab", merged.Keybindings.Chord["t"])
 	// Default values filled in
 	assert.Equal(t, 10000, merged.General.ScrollbackLines)
-	assert.Equal(t, "chord", merged.Keybindings.Mode)
+	// Default direct bindings merged
+	assert.Equal(t, "prev_tab", merged.Keybindings.Direct["shift+left"])
+	// User direct binding preserved
+	assert.Equal(t, "new_tab", merged.Keybindings.Direct["ctrl+t"])
 }
 
 func TestLoader_GetConfigPath(t *testing.T) {

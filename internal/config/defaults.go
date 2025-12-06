@@ -21,7 +21,6 @@ func Default() *Config {
 // DefaultKeybindings returns the default keybinding configuration.
 func DefaultKeybindings() KeybindingsConfig {
 	return KeybindingsConfig{
-		Mode:      "chord",
 		Prefix:    "b", // Ctrl+B
 		TimeoutMs: 500,
 		Chord: map[string]string{
@@ -37,13 +36,11 @@ func DefaultKeybindings() KeybindingsConfig {
 			"r": "reload_config",
 		},
 		Direct: map[string]string{
-			// Direct bindings only work in "mixed" mode
-			// These are in addition to hardcoded Shift+Arrow bindings
-			"ctrl+t":         "new_tab",
-			"ctrl+w":         "close_tab",
-			"ctrl+pageup":    "prev_tab",
-			"ctrl+pagedown":  "next_tab",
-			"ctrl+shift+tab": "prev_tab",
+			// Default direct bindings (always active)
+			"shift+left":     "prev_tab",
+			"shift+right":    "next_tab",
+			"shift+pageup":   "scroll_page_up",
+			"shift+pagedown": "scroll_page_down",
 		},
 	}
 }
@@ -72,9 +69,6 @@ func MergeWithDefaults(cfg *Config) *Config {
 	// (handled by yaml unmarshal into defaults)
 
 	// Keybindings
-	if cfg.Keybindings.Mode == "" {
-		cfg.Keybindings.Mode = defaults.Keybindings.Mode
-	}
 	if cfg.Keybindings.Prefix == "" {
 		cfg.Keybindings.Prefix = defaults.Keybindings.Prefix
 	}
@@ -92,10 +86,15 @@ func MergeWithDefaults(cfg *Config) *Config {
 	}
 	cfg.Keybindings.Chord = mergedChord
 
-	// Direct bindings: just use user's if provided, otherwise empty
-	if cfg.Keybindings.Direct == nil {
-		cfg.Keybindings.Direct = make(map[string]string)
+	// Merge direct bindings: start with defaults, overlay user bindings
+	mergedDirect := make(map[string]string)
+	for k, v := range defaults.Keybindings.Direct {
+		mergedDirect[k] = v
 	}
+	for k, v := range cfg.Keybindings.Direct {
+		mergedDirect[k] = v
+	}
+	cfg.Keybindings.Direct = mergedDirect
 
 	return cfg
 }
