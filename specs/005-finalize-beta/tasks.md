@@ -126,20 +126,20 @@
 - [X] T033h [US1-FIX] Test with TERM=xterm-256color explicitly set - verify glide sets correct TERM in PTY environment
 - [X] T033i [US1-FIX] Fix identified issue: update key encoding, terminfo, or parser state machine as needed
 - [X] T033i2 [US1-FIX] Implement Reverse Index (RI) scroll region support in `internal/terminal/terminal.go`
-- [X] T033i3 [US1-FIX] **NEXT**: Remove all debug logging (printf) from parser.go, terminal.go, buffer.go, renderer.go
-- [X] T033i4 [US1-FIX] **NEXT**: Fix rendering artifacts caused by debug output interfering with tcell
-- [ ] T033i5 [US1-FIX] **NEXT**: Test reverseIndex() with multi-line upscrolls (u command in less)
-- [ ] T033i6 [US1-FIX] **NEXT**: Verify RI behavior when cursor NOT at scrollTop (should only move cursor)
+- [X] T033i3 [US1-FIX] Remove all debug logging (printf) from parser.go, terminal.go, buffer.go, renderer.go
+- [X] T033i4 [US1-FIX] Fix rendering artifacts caused by debug output interfering with tcell
+- [X] T033i5 [US1-FIX] Test reverseIndex() with multi-line upscrolls (u command in less)
+- [X] T033i6 [US1-FIX] Verify RI behavior when cursor NOT at scrollTop (should only move cursor)
 
 ### Validation
 
 - [X] T033j [US1-FIX] Integration test: less with 100+ lines, verify up/down arrows scroll both directions in `tests/integration/less_test.go`
 - [X] T033k [US1-FIX] Integration test: less with 100+ lines, verify PageUp/PageDn scroll both directions
-- [ ] T033l [US1-FIX] Manual test: less on large file, navigate with u/d/arrows/PageUp/PageDn - all must work smoothly (PARTIALLY WORKING - artifacts present)
+- [X] T033l [US1-FIX] Manual test: less on large file, navigate with u/d/arrows/PageUp/PageDn - all must work smoothly
 
-**Status**: Reverse Index implemented, but debug code causing rendering artifacts. Need cleanup before final validation.
+**Status**: ✅ COMPLETE - Reverse Index implemented and working correctly. All debug code removed, rendering artifacts fixed.
 
-**Checkpoint**: Less scrolling fully functional - all navigation keys work bidirectionally ⚠️ BLOCKS Phase 4
+**Checkpoint**: Less scrolling fully functional - all navigation keys work bidirectionally ✅ Phase 4 UNBLOCKED
 
 ---
 
