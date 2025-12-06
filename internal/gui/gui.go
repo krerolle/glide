@@ -50,6 +50,7 @@ type Gui struct {
 	statusBar      *statusbar.StatusBar
 	registry       *keybindings.Registry
 	clipboard      clipboard.Clipboard
+	osc52          *clipboard.OSC52Writer // For copying via terminal escape sequences
 	chordHandler   *keybindings.ChordHandler
 
 	mu         sync.RWMutex
@@ -170,6 +171,12 @@ func New(opts Options) (*Gui, error) {
 	chordHandler.Bind('r', "reload_config", "Reload configuration")
 	// chordHandler.Bind('R', "rename_tab", "Rename tab") // TODO: not implemented yet
 
+	// Get the underlying TTY for OSC 52 clipboard operations
+	var osc52Writer *clipboard.OSC52Writer
+	if tty, ok := screen.Tty(); ok {
+		osc52Writer = clipboard.NewOSC52Writer(tty)
+	}
+
 	g := &Gui{
 		screen:         screen,
 		config:         cfg,
@@ -179,6 +186,7 @@ func New(opts Options) (*Gui, error) {
 		statusBar:      sb,
 		registry:       registry,
 		clipboard:      clipboard.New(),
+		osc52:          osc52Writer,
 		chordHandler:   chordHandler,
 		terminals:      make(map[string]*terminal.Terminal),
 		renderer:       terminal.NewRenderer(screen),
@@ -725,9 +733,14 @@ func (g *Gui) handleMouseEvent(ev *tcell.EventMouse) {
 				return term.GetLine(row)
 			}, g.config.General.ScrollbackLines)
 			if text != "" {
-				// Copy to both clipboard and primary selection
-				g.clipboard.Copy(text)
-				g.clipboard.CopyPrimary(text)
+				// Use OSC 52 for instant clipboard copy (works in xterm.js, VS Code, etc.)
+				// Falls back to traditional clipboard if OSC 52 is not available
+				if g.osc52 != nil {
+					g.osc52.CopyBoth(text)
+				} else {
+					g.clipboard.Copy(text)
+					g.clipboard.CopyPrimary(text)
+				}
 			}
 		}
 		g.Refresh()

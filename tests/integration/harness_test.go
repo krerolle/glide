@@ -162,7 +162,7 @@ func (h *GlideTestHarness) Close() {
 		// Give Glide a moment to exit gracefully
 		time.Sleep(100 * time.Millisecond)
 	}
-	
+
 	h.cancel()
 	if h.ptmx != nil {
 		h.ptmx.Close()
