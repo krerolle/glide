@@ -7,7 +7,7 @@
 
 ## Summary
 
-This feature focuses on finalizing the beta release by ensuring terminal transparency parity (vim, less, htop work flawlessly), reliable config loading/hot-reload, and establishing a clear beta acceptance gate. The primary technical challenges involve perfecting alternate screen buffer handling, bidirectional scrolling in less, line-drawing characters in htop, and config validation/reload mechanisms.
+This feature focuses on finalizing the beta release by ensuring terminal transparency parity (vim, less, htop work flawlessly), instant Ctrl+R history search, reliable config loading/hot-reload, and establishing a clear beta acceptance gate. The primary technical challenges involve perfecting alternate screen buffer handling, bidirectional scrolling in less, line-drawing characters in htop, instant history search without delay, and config validation/reload mechanisms.
 
 ## Technical Context
 
@@ -17,11 +17,9 @@ This feature focuses on finalizing the beta release by ensuring terminal transpa
 **Testing**: Go standard testing with testify assertions, integration tests for vim/less/htop, manual QA checklist
 **Target Platform**: Linux/macOS terminals (xterm-compatible), SSH sessions
 **Project Type**: Terminal UI application (TUI) with PTY management
-**Performance Goals**: 60fps rendering (16ms frame budget), 100k+ scrollback lines, <200ms startup, <1s config reload
-**Constraints**: Bidirectional scroll without visual corruption, alternate screen must not leak scrollback, hot-reload must preserve UI state
-**Scale/Scope**: Beta release gate - 9 functional requirements, 5 success criteria, P1/P2 user stories
-
-## Constitution Check
+**Performance Goals**: 60fps rendering (16ms frame budget), 100k+ scrollback lines, <200ms startup, <1s config reload, <50ms Ctrl+R response
+**Constraints**: Bidirectional scroll without visual corruption, alternate screen must not leak scrollback, hot-reload must preserve UI state, Ctrl+R must not intercept in alternate screen
+**Scale/Scope**: Beta release gate - 13 functional requirements, 6 success criteria, P1/P2 user stories## Constitution Check
 
 *GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
 

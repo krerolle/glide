@@ -141,7 +141,62 @@
 
 ---
 
-## Phase 5: User Story 3 - Beta Readiness Gate (Priority: P2)
+## Phase 5: User Story 4 - Instant History Search (Ctrl+R) (Priority: P1)
+
+**Goal**: Ctrl+R enters reverse history search mode immediately without delay for instant command reuse
+
+**Independent Test**: Press Ctrl+R, verify immediate search mode entry, type characters, verify instant filtering
+
+### History Buffer Management
+
+- [ ] T056 [P] [US4] Create history buffer structure in `internal/terminal/history.go` with ring buffer (last N commands)
+- [ ] T057 [P] [US4] Implement history append on command execution in `internal/terminal/history.go`
+- [ ] T058 [US4] Add history persistence to file (optional, load on startup) in `internal/terminal/history.go`
+- [ ] T059 [US4] Add unit test for history buffer append/retrieve in `internal/terminal/history_test.go`
+
+### Search Mode Implementation
+
+- [ ] T060 [US4] Create search mode state machine in `internal/contexts/search.go`
+- [ ] T061 [US4] Implement Ctrl+R detection in GUI key handler in `internal/gui/gui.go`
+- [ ] T062 [US4] Add alternate screen check: if `usingAltBuffer` forward Ctrl+R to PTY in `internal/gui/gui.go`
+- [ ] T063 [US4] Add search mode entry: activate search context, show prompt overlay in `internal/views/search.go`
+- [ ] T064 [US4] Implement incremental history filtering (<100ms per keystroke) in `internal/terminal/history.go`
+- [ ] T065 [US4] Add unit test for search mode entry <50ms in `internal/contexts/search_test.go`
+- [ ] T066 [US4] Add unit test for filtering performance <100ms on 100-entry history in `internal/terminal/history_test.go`
+
+### Search Mode Key Bindings
+
+- [ ] T067 [P] [US4] Handle repeated Ctrl+R to cycle to next match in `internal/contexts/search.go`
+- [ ] T068 [P] [US4] Handle Enter to execute selected command in `internal/contexts/search.go`
+- [ ] T069 [P] [US4] Handle Esc/Ctrl+C to exit search without executing in `internal/contexts/search.go`
+- [ ] T070 [US4] Add unit test for search mode key bindings in `internal/contexts/search_test.go`
+
+### Search Prompt UI
+
+- [ ] T071 [US4] Implement search prompt overlay at bottom of terminal in `internal/views/search.go`
+- [ ] T072 [US4] Display current search query and matched command in `internal/views/search.go`
+- [ ] T073 [US4] Add "no results" message for empty history or no matches in `internal/views/search.go`
+- [ ] T074 [US4] Add unit test for search prompt rendering in `internal/views/search_test.go`
+
+### Integration with PTY
+
+- [ ] T075 [US4] Insert selected command into PTY input buffer on Enter in `internal/pty/pty.go`
+- [ ] T076 [US4] Ensure command executes as if user typed it manually in `internal/pty/pty.go`
+- [ ] T077 [US4] Add integration test `tests/integration/history_search_test.go` for full Ctrl+R workflow
+
+### Manual Validation for User Story 4
+
+- [ ] T078 [US4] Manual test: press Ctrl+R, verify search prompt appears <50ms (SC-006)
+- [ ] T079 [US4] Manual test: type search query, verify instant filtering <100ms per keystroke (SC-006)
+- [ ] T080 [US4] Manual test: press Ctrl+R multiple times, verify cycles through matches
+- [ ] T081 [US4] Manual test: press Ctrl+R in vim, verify forwarded to vim (not intercepted)
+- [ ] T082 [US4] Manual test: empty history, verify "no results" message shown
+
+**Checkpoint**: User Story 4 complete - Ctrl+R history search instant and responsive, independently testable
+
+---
+
+## Phase 6: User Story 3 - Beta Readiness Gate (Priority: P2)
 
 **Goal**: Clear beta acceptance gate with repeatable manual and automated tests
 
@@ -149,72 +204,77 @@
 
 ### Beta Checklist Creation
 
-- [ ] T056 [P] [US3] Populate automated tests section in `specs/005-finalize-beta/beta-checklist.md`
-- [ ] T057 [P] [US3] Populate manual terminal app tests in `specs/005-finalize-beta/beta-checklist.md`
-- [ ] T058 [P] [US3] Populate manual config tests in `specs/005-finalize-beta/beta-checklist.md`
-- [ ] T059 [P] [US3] Populate performance checks (SC-001 through SC-005) in `specs/005-finalize-beta/beta-checklist.md`
+- [ ] T083 [P] [US3] Populate automated tests section in `specs/005-finalize-beta/beta-checklist.md`
+- [ ] T084 [P] [US3] Populate manual terminal app tests in `specs/005-finalize-beta/beta-checklist.md`
+- [ ] T085 [P] [US3] Populate manual config tests in `specs/005-finalize-beta/beta-checklist.md`
+- [ ] T086 [P] [US3] Populate performance checks (SC-001 through SC-006) in `specs/005-finalize-beta/beta-checklist.md`
 
 ### Automated Test Execution
 
-- [ ] T060 [US3] Run full test suite `go test -tags=tests ./...` and record results in beta-checklist.md
-- [ ] T061 [US3] Run integration tests `go test -tags=tests ./tests/integration/...` and record results
-- [ ] T062 [US3] Verify zero regressions from specs 001-004
+- [ ] T087 [US3] Run full test suite `go test -tags=tests ./...` and record results in beta-checklist.md
+- [ ] T088 [US3] Run integration tests `go test -tags=tests ./tests/integration/...` and record results
+- [ ] T089 [US3] Verify zero regressions from specs 001-004
 
 ### Manual Test Execution
 
-- [ ] T063 [US3] Execute vim workflow test and record result in beta-checklist.md
-- [ ] T064 [US3] Execute less scrolling test and record result in beta-checklist.md
-- [ ] T065 [US3] Execute htop rendering test and record result in beta-checklist.md
-- [ ] T066 [US3] Execute config default test and record result in beta-checklist.md
-- [ ] T067 [US3] Execute config reload test and record result in beta-checklist.md
-- [ ] T068 [US3] Execute config invalid test and record result in beta-checklist.md
+- [ ] T090 [US3] Execute vim workflow test and record result in beta-checklist.md
+- [ ] T091 [US3] Execute less scrolling test and record result in beta-checklist.md
+- [ ] T092 [US3] Execute htop rendering test and record result in beta-checklist.md
+- [ ] T093 [US3] Execute config default test and record result in beta-checklist.md
+- [ ] T094 [US3] Execute config reload test and record result in beta-checklist.md
+- [ ] T095 [US3] Execute config invalid test and record result in beta-checklist.md
+- [ ] T096 [US3] Execute Ctrl+R history search test and record result in beta-checklist.md
 
 ### Performance Validation
 
-- [ ] T069 [US3] Measure less scroll performance (10 attempts, expect <100ms each) and record SC-001
-- [ ] T070 [US3] Measure htop stability (10 minutes, expect zero artifacts) and record SC-002
-- [ ] T071 [US3] Measure vim restore time (expect <1s) and record SC-003
-- [ ] T072 [US3] Measure config reload time (expect <1s) and record SC-004
+- [ ] T097 [US3] Measure less scroll performance (10 attempts, expect <100ms each) and record SC-001
+- [ ] T098 [US3] Measure htop stability (10 minutes, expect zero artifacts) and record SC-002
+- [ ] T099 [US3] Measure vim restore time (expect <1s) and record SC-003
+- [ ] T100 [US3] Measure config reload time (expect <1s) and record SC-004
+- [ ] T101 [US3] Measure Ctrl+R response time (expect <50ms) and filtering (expect <100ms) and record SC-006
 
 ### Sign-Off
 
-- [ ] T073 [US3] Review beta-checklist.md for any FAIL results
-- [ ] T074 [US3] If all PASS: sign off checklist and proceed to merge
-- [ ] T075 [US3] If any FAIL: log issues and block beta release until resolved
+- [ ] T102 [US3] Review beta-checklist.md for any FAIL results
+- [ ] T103 [US3] If all PASS: sign off checklist and proceed to merge
+- [ ] T104 [US3] If any FAIL: log issues and block beta release until resolved
 
 **Checkpoint**: User Story 3 complete - beta gate validated, ready for release
 
 ---
 
-## Phase 6: Polish & Cross-Cutting Concerns
+## Phase 7: Polish & Cross-Cutting Concerns
 
 **Purpose**: Final improvements affecting multiple user stories
 
 ### Documentation
 
-- [ ] T076 [P] Update README.md with beta release notes
-- [ ] T077 [P] Update docs/usage.md with vim/less/htop workflows
-- [ ] T078 [P] Update CHANGELOG.md with beta features and fixes
+- [ ] T105 [P] Update README.md with beta release notes
+- [ ] T106 [P] Update docs/usage.md with vim/less/htop workflows and Ctrl+R usage
+- [ ] T107 [P] Update CHANGELOG.md with beta features and fixes
 
 ### Code Quality
 
-- [ ] T079 [P] Run `go fmt ./...` across all modified files
-- [ ] T080 [P] Run `go vet ./...` and fix any warnings
-- [ ] T081 Code review: terminal.go changes for alternate screen/scrolling
-- [ ] T082 Code review: config.go changes for validation/reload
+- [ ] T108 [P] Run `go fmt ./...` across all modified files
+- [ ] T109 [P] Run `go vet ./...` and fix any warnings
+- [ ] T110 Code review: terminal.go changes for alternate screen/scrolling
+- [ ] T111 Code review: config.go changes for validation/reload
+- [ ] T112 Code review: history.go and search.go for Ctrl+R implementation
 
 ### Edge Case Verification
 
-- [ ] T083 Test edge case: scroll region with small window (bottom-top < 5)
-- [ ] T084 Test edge case: alternate screen with bracketed paste enabled/disabled
-- [ ] T085 Test edge case: rapid resize during vim/less/htop sessions
-- [ ] T086 Test edge case: config reload while in alternate screen
+- [ ] T113 Test edge case: scroll region with small window (bottom-top < 5)
+- [ ] T114 Test edge case: alternate screen with bracketed paste enabled/disabled
+- [ ] T115 Test edge case: rapid resize during vim/less/htop sessions
+- [ ] T116 Test edge case: config reload while in alternate screen
+- [ ] T117 Test edge case: Ctrl+R with empty history
+- [ ] T118 Test edge case: rapid Ctrl+R presses cycle without lag
 
 ### Final Validation
 
-- [ ] T087 Run quickstart.md validation workflow from start to finish
-- [ ] T088 Verify all constitution principles still PASS
-- [ ] T089 Final test suite run: `go test -tags=tests ./...` (expect 100% pass)
+- [ ] T119 Run quickstart.md validation workflow from start to finish
+- [ ] T120 Verify all constitution principles still PASS
+- [ ] T121 Final test suite run: `go test -tags=tests ./...` (expect 100% pass)
 
 ---
 
@@ -226,14 +286,16 @@
 - **Foundational (Phase 2)**: Depends on Setup (T001-T004) - BLOCKS all user stories
 - **User Story 1 (Phase 3)**: Depends on Foundational (T005-T012) completion
 - **User Story 2 (Phase 4)**: Depends on Foundational (T005-T012) completion - Can run parallel with US1
-- **User Story 3 (Phase 5)**: Depends on US1 and US2 completion (needs features to test)
-- **Polish (Phase 6)**: Depends on all user stories complete
+- **User Story 4 (Phase 5)**: Depends on Foundational (T005-T012) completion - Can run parallel with US1 and US2
+- **User Story 3 (Phase 6)**: Depends on US1, US2, and US4 completion (needs features to test)
+- **Polish (Phase 7)**: Depends on all user stories complete
 
 ### User Story Dependencies
 
 - **User Story 1 (P1)**: BLOCKED by Foundational - No dependencies on other stories
 - **User Story 2 (P1)**: BLOCKED by Foundational - Can run parallel with US1 (different files)
-- **User Story 3 (P2)**: Depends on US1 + US2 (tests them) - Must run after both complete
+- **User Story 4 (P1)**: BLOCKED by Foundational - Can run parallel with US1 and US2 (different files)
+- **User Story 3 (P2)**: Depends on US1 + US2 + US4 (tests them) - Must run after all complete
 
 ### Within Each User Story
 
@@ -247,9 +309,14 @@
 3. Manual tests T052-T055 run after implementation complete
 
 **User Story 3**:
-1. Checklist population (T056-T059) runs in parallel
-2. Test execution (T060-T072) runs sequentially (measures results)
-3. Sign-off (T073-T075) runs last
+1. Checklist population (T083-T086) runs in parallel
+2. Test execution (T087-T101) runs sequentially (measures results)
+3. Sign-off (T102-T104) runs last
+
+**User Story 4**:
+1. History buffer (T056-T059) in parallel with Search mode (T060-T066)
+2. Key bindings (T067-T070) can run in parallel
+3. Manual tests (T078-T082) run after implementation complete
 
 ### Parallel Opportunities
 
@@ -269,17 +336,36 @@
 - T038-T041 (validation rules) in parallel
 - All unit tests (T037, T042-T044, T050-T051) in parallel after implementation
 
-**Phase 5 (User Story 3)**:
-- T056-T059 (checklist population) in parallel
+**Phase 5 (User Story 4)**:
+- T056-T057 (history buffer) in parallel
+- T067-T069 (key bindings) in parallel
 
-**Phase 6 (Polish)**:
-- T076-T078 (documentation) in parallel
-- T079-T080 (code quality) in parallel
-- T083-T086 (edge cases) in parallel
+**Phase 6 (User Story 3)**:
+- T083-T086 (checklist population) in parallel
+
+**Phase 7 (Polish)**:
+- T105-T107 (documentation) in parallel
+- T108-T109 (code quality) in parallel
+- T113-T118 (edge cases) in parallel
 
 ---
 
-## Parallel Example: User Story 1 Implementation
+## Parallel Example: User Story 4 Implementation
+
+```bash
+# Launch history buffer and search mode tasks together:
+Developer A: "Create history buffer structure in internal/terminal/history.go" (T056)
+Developer B: "Create search mode state machine in internal/contexts/search.go" (T060)
+
+# Launch key binding tasks together:
+Developer A: "Handle repeated Ctrl+R to cycle" (T067)
+Developer B: "Handle Enter to execute command" (T068)
+Developer C: "Handle Esc/Ctrl+C to exit" (T069)
+```
+
+---
+
+## Implementation Strategy
 
 ```bash
 # Launch scrolling verification tasks together:
@@ -312,8 +398,9 @@ Developer B: "Verify DEC Special mapping applied to cells" (T024)
 1. Setup + Foundational (T001-T012) → Foundation ready
 2. Add User Story 1 (T013-T033) → Test independently → MVP ready! ✅
 3. Add User Story 2 (T034-T055) → Test independently → Config reliability added
-4. Add User Story 3 (T056-T075) → Test independently → Beta gate validated
-5. Polish (T076-T089) → Final cleanup → Merge to main
+4. Add User Story 4 (T056-T082) → Test independently → History search added
+5. Add User Story 3 (T083-T104) → Test independently → Beta gate validated
+6. Polish (T105-T121) → Final cleanup → Merge to main
 
 ### Parallel Team Strategy
 
@@ -323,10 +410,11 @@ With 2-3 developers after Foundational phase completes:
 2. **Once Foundational done**:
    - Developer A: User Story 1 (T013-T033) - Terminal fixes
    - Developer B: User Story 2 (T034-T055) - Config system
-3. **After US1 + US2 complete**:
-   - Developer A or B: User Story 3 (T056-T075) - Beta gate
+   - Developer C: User Story 4 (T056-T082) - History search
+3. **After US1 + US2 + US4 complete**:
+   - Developer A or B or C: User Story 3 (T083-T104) - Beta gate
 4. **Final phase**:
-   - All: Polish (T076-T089) - Code review and docs
+   - All: Polish (T105-T121) - Code review and docs
 
 ---
 
@@ -338,19 +426,20 @@ With 2-3 developers after Foundational phase completes:
 | T032 | SC-002 | htop zero artifacts in 10 min |
 | T031 | SC-003 | Vim restore <1s, no residual |
 | T053 | SC-004 | Config reload <1s, clear feedback |
-| T060-T072 | SC-005 | Beta checklist passes one run |
+| T078-T079 | SC-006 | Ctrl+R <50ms, filter <100ms |
+| T087-T101 | SC-005 | Beta checklist passes one run |
 
 ---
 
 ## Notes
 
 - **[P]** tasks = different files, no dependencies, can run in parallel
-- **[Story]** label maps task to specific user story (US1, US2, US3)
+- **[Story]** label maps task to specific user story (US1, US2, US3, US4)
 - Each user story should be independently completable and testable
 - Commit after each task or logical group (per constitution)
 - Stop at each checkpoint to validate story independently
-- If any manual test fails (T030-T033, T052-T055, T063-T068), log issue and fix before proceeding
-- Beta release blocked until T073-T075 sign-off completes with all PASS
+- If any manual test fails (T030-T033, T052-T055, T078-T082, T090-T096), log issue and fix before proceeding
+- Beta release blocked until T102-T104 sign-off completes with all PASS
 
 ---
 
@@ -360,11 +449,12 @@ With 2-3 developers after Foundational phase completes:
 - **Phase 2 (Foundational)**: 8 tasks
 - **Phase 3 (User Story 1)**: 21 tasks
 - **Phase 4 (User Story 2)**: 22 tasks
-- **Phase 5 (User Story 3)**: 20 tasks
-- **Phase 6 (Polish)**: 14 tasks
+- **Phase 5 (User Story 4)**: 27 tasks
+- **Phase 6 (User Story 3)**: 22 tasks
+- **Phase 7 (Polish)**: 17 tasks
 
-**Total**: 89 tasks
+**Total**: 121 tasks
 
 **Estimated Completion**:
 - MVP (Setup + Foundational + US1): 33 tasks
-- Full Beta (All phases): 89 tasks
+- Full Beta (All phases): 121 tasks

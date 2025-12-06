@@ -272,7 +272,7 @@ func reloadConfig(path string, current *Config, registry *keybindings.Registry, 
         statusBar.ShowError(fmt.Sprintf("Config reload failed: %v", err))
         return
     }
-    
+
     statusBar.ShowMessage("Config reloaded successfully")
     return newCfg // Update active config reference
 }

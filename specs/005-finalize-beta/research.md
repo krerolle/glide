@@ -134,7 +134,36 @@ This document consolidates research findings for finalizing the beta release. Al
 
 ---
 
-### R6: Beta Acceptance Checklist
+### R6: Ctrl+R History Search Performance
+
+**Context**: FR-010, FR-011, FR-012, FR-013 require instant Ctrl+R history search without delay.
+
+**Decision**: Implement immediate search mode entry with incremental filtering and proper alternate screen detection.
+
+**Rationale**:
+- Current issue: Ctrl+R has delay before entering search mode, then additional delay on typing
+- Root cause likely: Event handling delay or buffering in PTY input processing
+- Ctrl+R is a special readline binding that should be handled at Glide's PTY layer, not sent to child
+- In alternate screen (vim/less/htop), Ctrl+R must pass through to child process (not intercepted)
+- Search mode requires: prompt overlay, incremental history filtering, cycle on repeated Ctrl+R
+
+**Alternatives Considered**:
+- **Always pass Ctrl+R to child**: Rejected - breaks history search in normal shell mode
+- **Implement in shell itself**: Rejected - Glide must provide this feature for all shells
+- **Async search with delay**: Rejected - breaks muscle memory, frustrates users
+
+**Implementation Notes**:
+- Detect Ctrl+R keypress at GUI layer before PTY forwarding
+- Check if `usingAltBuffer == true` → if yes, forward to PTY; if no, enter search mode
+- Search mode: overlay prompt at bottom of terminal, filter history incrementally (< 100ms)
+- Maintain history buffer per terminal (last N commands, configurable)
+- On Enter: insert selected command into PTY input buffer
+- On Esc/Ctrl+C: exit search mode, restore normal input
+- Integration test: measure Ctrl+R → search prompt time (expect < 50ms)
+
+---
+
+### R7: Beta Acceptance Checklist
 
 **Context**: FR-009 requires runnable end-to-end checklist (manual + automated) to green-light beta.
 
@@ -154,7 +183,7 @@ This document consolidates research findings for finalizing the beta release. Al
 
 **Implementation Notes**:
 - Checklist format: markdown table with Test ID, Description, Pass Criteria, Result (PASS/FAIL)
-- Include Success Criteria from spec as test cases (SC-001 through SC-005)
+- Include Success Criteria from spec as test cases (SC-001 through SC-006)
 - Pre-populate with existing integration tests (vim_test.go, less_test.go, htop_test.go)
 - Add manual test section: reviewer must check each item and sign off
 - Store completed checklist with beta tag in git

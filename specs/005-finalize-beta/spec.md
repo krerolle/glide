@@ -68,7 +68,23 @@ As a maintainer, I want a clear beta acceptance gate so that we can declare beta
 
 ---
 
-[Add more user stories as needed, each with an assigned priority]
+### User Story 4 - Instant History Search (Ctrl+R) (Priority: P1)
+
+As a user, I want Ctrl+R to immediately enter reverse history search mode so that I can find and reuse previous commands without delay.
+
+**Why this priority**: Ctrl+R is a fundamental shell workflow; any delay or non-responsiveness breaks muscle memory and frustrates daily use.
+
+**Independent Test**: Press Ctrl+R in terminal, verify immediate entry into search mode with prompt, type characters, verify instant filtering.
+
+**Acceptance Scenarios**:
+
+1. **Given** terminal with command history, **When** pressing Ctrl+R, **Then** search mode activates immediately (<50ms) with search prompt visible.
+2. **Given** search mode active, **When** typing characters, **Then** history filters instantly with no delay (< 100ms per keystroke).
+3. **Given** search results shown, **When** pressing Ctrl+R again, **Then** cycles to next matching command in history.
+4. **Given** search mode active, **When** pressing Enter, **Then** executes selected command and exits search mode.
+5. **Given** search mode active, **When** pressing Esc or Ctrl+C, **Then** exits search mode without executing.
+
+---
 
 ### Edge Cases
 
@@ -77,6 +93,9 @@ As a maintainer, I want a clear beta acceptance gate so that we can declare beta
 - Rapid resize during vim/less/htop sessions keeps buffers aligned (no stale rows/columns).
 - Large output in less (thousands of lines) maintains smooth bidirectional scroll.
 - Config reload while an app is in alternate screen does not change cursor/scroll state unexpectedly.
+- Ctrl+R with empty history shows appropriate message (no results).
+- Ctrl+R in alternate screen (vim/less) should be handled by child process, not intercepted by Glide.
+- Rapid Ctrl+R presses cycle through matches without lag or skipped results.
 
 ## Requirements *(mandatory)*
 
@@ -96,6 +115,10 @@ As a maintainer, I want a clear beta acceptance gate so that we can declare beta
 - **FR-007**: Hot-reload MUST apply updated keybindings/prefix and surface clear success/error status without restarting.
 - **FR-008**: Invalid config reload MUST leave the previous working config active and display a validation error message.
 - **FR-009**: Beta acceptance checklist MUST be runnable end-to-end (manual app checks + `go test ./...`) to green-light release.
+- **FR-010**: Ctrl+R MUST enter reverse history search mode immediately (<50ms) with visible search prompt.
+- **FR-011**: History search MUST filter results instantly (<100ms per keystroke) as user types search query.
+- **FR-012**: Ctrl+R in search mode MUST cycle to next matching history entry without delay.
+- **FR-013**: Glide MUST NOT intercept Ctrl+R when child process is in alternate screen (vim/less/htop).
 
 ### Success Criteria *(mandatory)*
 
@@ -106,3 +129,4 @@ As a maintainer, I want a clear beta acceptance gate so that we can declare beta
 - **SC-003**: Exiting vim/less restores the previous main buffer within 1s with no residual alt-screen content.
 - **SC-004**: Config reload (Ctrl+B,R) applies new prefix/bindings and surfaces success/error in the status bar in under 1s.
 - **SC-005**: Beta checklist (manual vim/less/htop + `go test ./...`) passes in a single run without retries.
+- **SC-006**: Ctrl+R enters search mode in <50ms and filters 100-entry history in <100ms per keystroke.
