@@ -1,7 +1,6 @@
 package terminal
 
 import (
-	"fmt"
 	"sync"
 
 	"github.com/gdamore/tcell/v2"
@@ -345,9 +344,6 @@ func (t *Terminal) scrollRegionDown(n int) {
 	top, bottom := t.scrollTop, t.scrollBottom
 	regionHeight := bottom - top + 1
 
-	// DEBUG: Log scroll operation
-	fmt.Printf("[DEBUG] scrollRegionDown(n=%d): top=%d, bottom=%d, regionHeight=%d\n", n, top, bottom, regionHeight)
-
 	if n <= 0 || regionHeight <= 0 {
 		return
 	}
@@ -367,12 +363,6 @@ func (t *Terminal) scrollRegionDown(n int) {
 
 	for i := top; i <= bottom; i++ {
 		buf.dirtyLines[i] = true
-	}
-
-	// DEBUG: Log first few lines after scroll
-	fmt.Printf("[DEBUG] After scroll - first 3 lines:\n")
-	for i := top; i < top+3 && i < len(buf.lines); i++ {
-		fmt.Printf("  Line %d: %q\n", i, buf.lines[i].String()[:min(40, len(buf.lines[i].String()))])
 	}
 }
 
