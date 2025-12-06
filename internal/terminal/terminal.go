@@ -35,6 +35,9 @@ type Terminal struct {
 	// Character set state (DEC Special for line drawing)
 	useDECSpecial bool
 
+	// Cursor key mode (DECCKM) - application vs normal mode
+	cursorKeyMode bool
+
 	// Scroll position for viewing scrollback
 	scrollOffset int
 
@@ -71,6 +74,18 @@ func (t *Terminal) Size() (width, height int) {
 	t.mu.RLock()
 	defer t.mu.RUnlock()
 	return t.width, t.height
+}
+
+// CursorKeyMode returns the current cursor key mode (DECCKM).
+func (t *Terminal) CursorKeyMode() bool {
+	t.mu.RLock()
+	defer t.mu.RUnlock()
+	return t.cursorKeyMode
+}
+
+// setCursorKeyMode sets the cursor key mode (DECCKM).
+func (t *Terminal) setCursorKeyMode(enabled bool) {
+	t.cursorKeyMode = enabled
 }
 
 // Resize changes the terminal dimensions.

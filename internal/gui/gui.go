@@ -509,6 +509,11 @@ func (g *Gui) forwardKeyToPTY(key tcell.Key, r rune, mod tcell.ModMask) {
 		return
 	}
 
+	term := g.terminals[tab.ID]
+	if term == nil {
+		return
+	}
+
 	// Convert key to bytes
 	var data []byte
 
@@ -539,13 +544,29 @@ func (g *Gui) forwardKeyToPTY(key tcell.Key, r rune, mod tcell.ModMask) {
 	case tcell.KeyEscape:
 		data = []byte{0x1b}
 	case tcell.KeyUp:
-		data = encodeKeyWithModifiers([]byte{0x1b, '[', 'A'}, mod)
+		if term.CursorKeyMode() {
+			data = encodeKeyWithModifiers([]byte{0x1b, 'O', 'A'}, mod)
+		} else {
+			data = encodeKeyWithModifiers([]byte{0x1b, '[', 'A'}, mod)
+		}
 	case tcell.KeyDown:
-		data = encodeKeyWithModifiers([]byte{0x1b, '[', 'B'}, mod)
+		if term.CursorKeyMode() {
+			data = encodeKeyWithModifiers([]byte{0x1b, 'O', 'B'}, mod)
+		} else {
+			data = encodeKeyWithModifiers([]byte{0x1b, '[', 'B'}, mod)
+		}
 	case tcell.KeyRight:
-		data = encodeKeyWithModifiers([]byte{0x1b, '[', 'C'}, mod)
+		if term.CursorKeyMode() {
+			data = encodeKeyWithModifiers([]byte{0x1b, 'O', 'C'}, mod)
+		} else {
+			data = encodeKeyWithModifiers([]byte{0x1b, '[', 'C'}, mod)
+		}
 	case tcell.KeyLeft:
-		data = encodeKeyWithModifiers([]byte{0x1b, '[', 'D'}, mod)
+		if term.CursorKeyMode() {
+			data = encodeKeyWithModifiers([]byte{0x1b, 'O', 'D'}, mod)
+		} else {
+			data = encodeKeyWithModifiers([]byte{0x1b, '[', 'D'}, mod)
+		}
 	case tcell.KeyHome:
 		// xterm-256color uses ESC O H for Home (application mode)
 		// But with modifiers, use ESC [ 1 ; mod H
