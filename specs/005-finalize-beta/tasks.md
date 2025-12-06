@@ -17,10 +17,10 @@
 
 **Purpose**: Initialize beta finalization workflow and validation baseline
 
-- [ ] T001 Run baseline test suite `go test -tags=tests ./...` and record results
-- [ ] T002 [P] Review existing alternate screen implementation in `internal/terminal/terminal.go`
-- [ ] T003 [P] Review existing config system in `internal/config/config.go`
-- [ ] T004 [P] Create `specs/005-finalize-beta/beta-checklist.md` from template
+- [X] T001 Run baseline test suite `go test -tags=tests ./...` and record results
+- [X] T002 [P] Review existing alternate screen implementation in `internal/terminal/terminal.go`
+- [X] T003 [P] Review existing config system in `internal/config/config.go`
+- [X] T004 [P] Create `specs/005-finalize-beta/beta-checklist.md` from template
 
 ---
 
