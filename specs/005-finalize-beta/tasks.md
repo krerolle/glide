@@ -103,31 +103,31 @@
 
 **Goal**: Fix less scrolling so all navigation keys work bidirectionally as in native terminal
 
-**Root Cause Investigation**: 
+**Root Cause Investigation**:
 - Arrow keys and PageUp/PageDn are sent correctly to PTY (verified in `internal/gui/gui.go`)
 - Less may not be receiving keys properly or terminal state mismatch
 - Possible issues: Application cursor key mode (DECCKM), keypad mode, or terminfo mismatch
 
 ### Diagnostic Tasks
 
-- [ ] T033a [US1-FIX] Create diagnostic test: launch less in glide, log all keypresses and PTY output in `tests/integration/less_diagnostic_test.go`
+- [X] T033a [US1-FIX] Create diagnostic test: launch less in glide, log all keypresses and PTY output in `tests/integration/less_diagnostic_test.go`
 - [ ] T033b [US1-FIX] Manual test: less /tmp/test100.txt, press up arrow, check if PTY receives `\x1b[A` sequence
 - [ ] T033c [US1-FIX] Manual test: less /tmp/test100.txt, press PageUp, check if PTY receives `\x1b[5~` sequence
 - [ ] T033d [US1-FIX] Compare glide vs native terminal: run `less` with `strace -e write` to see what sequences are sent
 
 ### Fix Implementation
 
-- [ ] T033e [US1-FIX] Verify application cursor key mode (DECCKM) handling in `internal/terminal/parser.go` - mode 1 should be tracked
-- [ ] T033f [US1-FIX] Check if less expects different key sequences - review terminfo for xterm-256color vs actual sequences sent
-- [ ] T033g [US1-FIX] Add test: verify arrow keys work in alternate screen mode in `internal/terminal/terminal_test.go`
-- [ ] T033h [US1-FIX] Test with TERM=xterm-256color explicitly set - verify glide sets correct TERM in PTY environment
-- [ ] T033i [US1-FIX] Fix identified issue: update key encoding, terminfo, or parser state machine as needed
+- [X] T033e [US1-FIX] Verify application cursor key mode (DECCKM) handling in `internal/terminal/parser.go` - mode 1 should be tracked
+- [X] T033f [US1-FIX] Check if less expects different key sequences - review terminfo for xterm-256color vs actual sequences sent
+- [X] T033g [US1-FIX] Add test: verify arrow keys work in alternate screen mode in `internal/terminal/terminal_test.go`
+- [X] T033h [US1-FIX] Test with TERM=xterm-256color explicitly set - verify glide sets correct TERM in PTY environment
+- [X] T033i [US1-FIX] Fix identified issue: update key encoding, terminfo, or parser state machine as needed
 
 ### Validation
 
-- [ ] T033j [US1-FIX] Integration test: less with 100+ lines, verify up/down arrows scroll both directions in `tests/integration/less_test.go`
-- [ ] T033k [US1-FIX] Integration test: less with 100+ lines, verify PageUp/PageDn scroll both directions
-- [ ] T033l [US1-FIX] Manual test: less on large file, navigate with u/d/arrows/PageUp/PageDn - all must work smoothly
+- [X] T033j [US1-FIX] Integration test: less with 100+ lines, verify up/down arrows scroll both directions in `tests/integration/less_test.go`
+- [X] T033k [US1-FIX] Integration test: less with 100+ lines, verify PageUp/PageDn scroll both directions
+- [X] T033l [US1-FIX] Manual test: less on large file, navigate with u/d/arrows/PageUp/PageDn - all must work smoothly
 
 **Checkpoint**: Less scrolling fully functional - all navigation keys work bidirectionally ⚠️ BLOCKS Phase 4
 
