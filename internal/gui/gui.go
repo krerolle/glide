@@ -5,6 +5,7 @@ import (
 	"os"
 	"sync"
 	"time"
+	"unicode"
 
 	"github.com/gdamore/tcell/v2"
 	"github.com/gdamore/tcell/v2/encoding"
@@ -430,6 +431,11 @@ func (g *Gui) handleDirectKeybinding(ev *tcell.EventKey) bool {
 	key := ev.Key()
 	mod := ev.Modifiers()
 	r := ev.Rune()
+
+	// Normalize rune to lowercase for lookup (parser stores lowercase)
+	if key == tcell.KeyRune && r != 0 {
+		r = unicode.ToLower(r)
+	}
 
 	// Check registry for direct bindings
 	regKey := keybindings.Key{

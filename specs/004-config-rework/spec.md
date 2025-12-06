@@ -14,6 +14,14 @@ Rework Glide's configuration system to make keybindings fully configurable via Y
 
 ## Core Principles
 
+### CRITICAL: Config File MUST Be Honored
+
+**When `--config` is provided, the YAML file MUST be read and its values MUST override defaults.**
+
+- The configuration file is the **single source of truth** for user preferences
+- All config values from the file MUST take effect at runtime
+- There must be NO disconnect between what `glide config show` displays and actual behavior
+
 ### CRITICAL: No Hardcoded Behavior
 
 **All keybindings MUST be configurable from the YAML config file.**
@@ -23,20 +31,25 @@ Rework Glide's configuration system to make keybindings fully configurable via Y
 - When `--config` is used, the YAML file MUST be read and allow overriding ALL defaults
 - There should be NO keybindings in `gui.go` that cannot be changed via config
 
-**Wrong approach (hardcoded behavior):**
+### CRITICAL: Key Normalization
+
+**Key lookups MUST normalize case to match parsed config keys.**
+
+- Parser stores runes as lowercase (`unicode.ToLower`)
+- Runtime key events MUST be normalized before registry lookup
+- This ensures `alt+n` in config matches `Alt+N` key press
+
+**Wrong approach (case mismatch):**
 ```go
-// BAD: This binding cannot be changed by the user
-if mod&tcell.ModShift != 0 && key == tcell.KeyLeft {
-    g.tabManager.PrevTab()  // Always executes, ignores config
-}
+// BAD: ev.Rune() may be 'N' but config stores 'n'
+regKey := keybindings.Key{Rune: ev.Rune(), ...}
 ```
 
-**Correct approach (config-driven):**
+**Correct approach (normalized):**
 ```go
-// GOOD: All bindings come from config, loaded into registry
-if action, found := g.registry.Lookup(key, mode); found {
-    g.executeAction(action)  // Behavior determined by config
-}
+// GOOD: Normalize to lowercase like parser does
+r := unicode.ToLower(ev.Rune())
+regKey := keybindings.Key{Rune: r, ...}
 ```
 
 ## Non-Goals (Post-Beta)

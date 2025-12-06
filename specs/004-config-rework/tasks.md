@@ -202,6 +202,11 @@ ignoring the config file.~~ **FIXED**: All bindings now come from config.
 - [X] T625 Update `config.example.yaml` to remove mode option
 - [X] T626 Update `glide config show` to not display mode
 
+### Key Normalization Fix
+- [X] T627 Normalize rune to lowercase in handleDirectKeybinding() before lookup
+- [X] T628 Add unicode import to gui.go
+- [X] T629 Verify alt+letter bindings work after normalization
+
 ### Tests
 - [X] T613 Test: shift+left can be overridden to different action (via config)
 - [ ] T614 Test: shift+left can be disabled by binding to empty action
@@ -212,7 +217,7 @@ ignoring the config file.~~ **FIXED**: All bindings now come from config.
 ### Manual Tests
 - [ ] T618 Manual: Change shift+left to alt+left in config, verify it works
 - [ ] T619 Manual: Disable shift+left entirely, verify it forwards to PTY
-- [ ] T620 Manual: Add custom binding ctrl+j: next_tab, verify it works
+- [ ] T620 Manual: Add custom binding alt+n: new_tab, verify it works
 
 ---
 
