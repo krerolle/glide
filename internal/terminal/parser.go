@@ -158,7 +158,7 @@ func (p *ANSIParser) handleEscape(b byte) {
 		p.terminal.newline()
 		p.state = stateGround
 	case 'M': // RI - Reverse index
-		p.terminal.moveCursorUp(1)
+		p.terminal.reverseIndex()
 		p.state = stateGround
 	case '(', ')', '*', '+': // Character set selection
 		p.charsetLead = b

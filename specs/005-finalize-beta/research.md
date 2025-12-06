@@ -14,22 +14,43 @@ This document consolidates research findings for finalizing the beta release. Al
 
 **Context**: FR-001 requires smooth bidirectional scrolling (SU/SD, PgUp/PgDn, arrow keys) without visual corruption in less.
 
-**Decision**: Implement full ANSI scroll commands (SU/SD) and proper scroll region support via DECSTBM.
+**Decision**: Implement Reverse Index (RI) for upward scrolling, keep existing CSI S/T for explicit scroll commands.
+
+**Investigation Summary** (2025-12-06):
+- **Initial hypothesis**: Less uses `CSI S` (SU) / `CSI T` (SD) for scrolling → **REJECTED** by debug logs
+- **Actual behavior**: Less uses cursor positioning (`CSI H`) + text writes for downward scroll, **Reverse Index** (`ESC M`) for upward scroll
+- **Root cause**: `ESC M` (RI - Reverse Index) was only moving cursor up, not scrolling region down when cursor at top
+- **Fix applied**: Implemented `reverseIndex()` method that calls `scrollRegionDown(1)` when cursor at `scrollTop`
 
 **Rationale**:
-- Less uses ANSI scroll up/down commands (`CSI n S` for SU, `CSI n T` for SD) within scroll regions
-- Current implementation in `internal/terminal/terminal.go` has `scrollRegionUp()` and `scrollRegionDown()` methods
-- Scroll regions set via DECSTBM (`CSI top;bottom r`) must be honored for both insert/delete lines and explicit scroll commands
-- Bidirectional scroll requires maintaining scroll region state (`scrollTop`, `scrollBottom`) and correctly shifting line content
+- Less does NOT use `CSI S/T` commands - confirmed via extensive debug logging (parser, buffer, renderer)
+- Downward scroll: Less rewrites entire screen via `CSI H` + text output → works correctly
+- Upward scroll: Less uses `ESC M` at top of scroll region, expects line insertion at top (scroll region shifts down)
+- VT100 spec: RI should scroll region down (insert blank at top) when cursor is at `scrollTop`
+- Current `scrollRegionDown()` implementation (from commit 8a4eea1) works correctly - tested with unit tests
+
+**Debug Process**:
+1. Added debug logging to parser (CSI sequences), buffer (SetCell), renderer (Render calls)
+2. Confirmed buffer receives ALL line writes correctly (rows 0-28 updated)
+3. Discovered RI only moved cursor, didn't scroll region
+4. Implemented `reverseIndex()` to handle scroll-on-boundary behavior
+
+**Known Issues**:
+- Debug logging currently pollutes output (needs cleanup)
+- Rendering artifacts appear on screen (likely from debug printf to stdout interfering with tcell)
+- RI fix partially works but may need refinement for multi-line scrolls
 
 **Alternatives Considered**:
-- **Buffer replay**: Rejected - less expects real-time scrolling, not full buffer redraw
-- **Viewport-only scrolling**: Rejected - doesn't match ANSI semantics, would break less paging
+- **Zellij's rotate pattern**: Rejected - less doesn't use CSI S/T at all
+- **Buffer replay**: Rejected - less expects real-time scrolling
+- **Viewport-only scrolling**: Rejected - doesn't match ANSI semantics
 
 **Implementation Notes**:
-- Verify `scrollRegionUp()` correctly moves lines within `[scrollTop, scrollBottom]` range
+- Remove all debug printf statements from parser.go, terminal.go, buffer.go, renderer.go
+- Verify `reverseIndex()` works for single-line and multi-line upscrolls
+- Add integration test `less_test.go`: scroll down with 'd', then up with 'k'/'u' repeatedly
 - Ensure scrolled-off lines from main buffer go to scrollback (not in alternate screen)
-- Add integration test `less_test.go` with 5k-line file, verify scroll up/down 10+ times
+- Manual test: `less /tmp/test100.txt` → 'd' 5x → 'u' 5x → verify lines 1-28 visible again
 
 ---
 

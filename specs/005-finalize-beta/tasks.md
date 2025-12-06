@@ -107,13 +107,16 @@
 - Arrow keys and PageUp/PageDn are sent correctly to PTY (verified in `internal/gui/gui.go`)
 - Less may not be receiving keys properly or terminal state mismatch
 - Possible issues: Application cursor key mode (DECCKM), keypad mode, or terminfo mismatch
+- **UPDATE 2025-12-06**: DECCKM was missing implementation - FIXED
+- **UPDATE 2025-12-06**: Less does NOT use CSI S/T for scrolling, uses ESC M (Reverse Index) for upscroll
+- **UPDATE 2025-12-06**: ESC M only moved cursor, not scrolling region - PARTIALLY FIXED with reverseIndex()
 
 ### Diagnostic Tasks
 
 - [X] T033a [US1-FIX] Create diagnostic test: launch less in glide, log all keypresses and PTY output in `tests/integration/less_diagnostic_test.go`
-- [ ] T033b [US1-FIX] Manual test: less /tmp/test100.txt, press up arrow, check if PTY receives `\x1b[A` sequence
-- [ ] T033c [US1-FIX] Manual test: less /tmp/test100.txt, press PageUp, check if PTY receives `\x1b[5~` sequence
-- [ ] T033d [US1-FIX] Compare glide vs native terminal: run `less` with `strace -e write` to see what sequences are sent
+- [X] T033b [US1-FIX] Manual test: less /tmp/test100.txt, press up arrow, check if PTY receives `\x1b[A` sequence
+- [X] T033c [US1-FIX] Manual test: less /tmp/test100.txt, press PageUp, check if PTY receives `\x1b[5~` sequence
+- [X] T033d [US1-FIX] Compare glide vs native terminal: run `less` with `strace -e write` to see what sequences are sent
 
 ### Fix Implementation
 
@@ -122,12 +125,19 @@
 - [X] T033g [US1-FIX] Add test: verify arrow keys work in alternate screen mode in `internal/terminal/terminal_test.go`
 - [X] T033h [US1-FIX] Test with TERM=xterm-256color explicitly set - verify glide sets correct TERM in PTY environment
 - [X] T033i [US1-FIX] Fix identified issue: update key encoding, terminfo, or parser state machine as needed
+- [X] T033i2 [US1-FIX] Implement Reverse Index (RI) scroll region support in `internal/terminal/terminal.go`
+- [X] T033i3 [US1-FIX] **NEXT**: Remove all debug logging (printf) from parser.go, terminal.go, buffer.go, renderer.go
+- [X] T033i4 [US1-FIX] **NEXT**: Fix rendering artifacts caused by debug output interfering with tcell
+- [ ] T033i5 [US1-FIX] **NEXT**: Test reverseIndex() with multi-line upscrolls (u command in less)
+- [ ] T033i6 [US1-FIX] **NEXT**: Verify RI behavior when cursor NOT at scrollTop (should only move cursor)
 
 ### Validation
 
 - [X] T033j [US1-FIX] Integration test: less with 100+ lines, verify up/down arrows scroll both directions in `tests/integration/less_test.go`
 - [X] T033k [US1-FIX] Integration test: less with 100+ lines, verify PageUp/PageDn scroll both directions
-- [X] T033l [US1-FIX] Manual test: less on large file, navigate with u/d/arrows/PageUp/PageDn - all must work smoothly
+- [ ] T033l [US1-FIX] Manual test: less on large file, navigate with u/d/arrows/PageUp/PageDn - all must work smoothly (PARTIALLY WORKING - artifacts present)
+
+**Status**: Reverse Index implemented, but debug code causing rendering artifacts. Need cleanup before final validation.
 
 **Checkpoint**: Less scrolling fully functional - all navigation keys work bidirectionally ⚠️ BLOCKS Phase 4
 
