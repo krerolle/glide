@@ -208,10 +208,10 @@
 
 ### Manual Validation
 
-- [ ] T060 [US4] Manual test: press Ctrl+R with fzf enabled, verify instant UI display (<10ms)
-- [ ] T061 [US4] Manual test: type search query in fzf, verify instant character display
-- [ ] T062 [US4] Manual test: press Ctrl+R without fzf (native zsh), verify instant `(reverse-i-search):` prompt
-- [ ] T063 [US4] Manual test: compare Ctrl+R delay in glide vs native terminal (should be identical)
+- [X] T060 [US4] Manual test: press Ctrl+R with fzf enabled, verify instant UI display (<10ms)
+- [X] T061 [US4] Manual test: type search query in fzf, verify instant character display
+- [X] T062 [US4] Manual test: press Ctrl+R without fzf (native zsh), verify instant `(reverse-i-search):` prompt
+- [X] T063 [US4] Manual test: compare Ctrl+R delay in glide vs native terminal (should be identical)
 
 **Checkpoint**: User Story 4 complete - Ctrl+R instant with fzf and native zsh ✅
 

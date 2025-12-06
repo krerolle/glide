@@ -245,7 +245,6 @@ func configureRawMode(ptmx *os.File) error {
 	return nil
 }
 
-
 // Spawner handles PTY creation and management.
 // Deprecated: Use New() directly instead.
 type Spawner struct{}
