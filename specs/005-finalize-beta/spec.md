@@ -70,19 +70,22 @@ As a maintainer, I want a clear beta acceptance gate so that we can declare beta
 
 ### User Story 4 - Instant History Search (Ctrl+R) (Priority: P1)
 
-As a user, I want Ctrl+R to immediately enter reverse history search mode so that I can find and reuse previous commands without delay.
+As a user, I want Ctrl+R to immediately trigger the shell's native reverse history search without any delay so that I can find and reuse previous commands instantly with my existing muscle memory.
 
-**Why this priority**: Ctrl+R is a fundamental shell workflow; any delay or non-responsiveness breaks muscle memory and frustrates daily use.
+**Why this priority**: Ctrl+R is a fundamental shell workflow; any delay (even 100-500ms from chord timeout) breaks muscle memory and frustrates daily use. The shell already implements history search perfectly - we just need to get out of its way.
 
-**Independent Test**: Press Ctrl+R in terminal, verify immediate entry into search mode with prompt, type characters, verify instant filtering.
+**Independent Test**: Press Ctrl+R in glide terminal, verify instant entry into shell's `(reverse-i-search)` prompt with zero perceptible delay.
 
 **Acceptance Scenarios**:
 
-1. **Given** terminal with command history, **When** pressing Ctrl+R, **Then** search mode activates immediately (<50ms) with search prompt visible.
-2. **Given** search mode active, **When** typing characters, **Then** history filters instantly with no delay (< 100ms per keystroke).
-3. **Given** search results shown, **When** pressing Ctrl+R again, **Then** cycles to next matching command in history.
-4. **Given** search mode active, **When** pressing Enter, **Then** executes selected command and exits search mode.
-5. **Given** search mode active, **When** pressing Esc or Ctrl+C, **Then** exits search mode without executing.
+1. **Given** terminal with command history (bash/zsh), **When** pressing Ctrl+R, **Then** shell's native `(reverse-i-search):` prompt appears immediately (<10ms, no chord timeout delay).
+2. **Given** search mode active, **When** typing characters, **Then** shell's native filtering works instantly (handled by shell, not glide).
+3. **Given** search results shown, **When** pressing Ctrl+R again, **Then** shell cycles to next matching command (native behavior).
+4. **Given** search mode active, **When** pressing Enter, **Then** shell executes selected command (native behavior).
+5. **Given** search mode active, **When** pressing Esc or Ctrl+C, **Then** shell exits search mode without executing (native behavior).
+6. **Given** Ctrl+R pressed in alternate screen (vim), **When** vim is active, **Then** Ctrl+R is forwarded to vim, not intercepted by glide.
+
+**Implementation Note**: Ctrl+R must bypass the chord handler entirely to avoid the 500ms timeout delay. It should be forwarded directly to the PTY before any chord processing.
 
 ---
 

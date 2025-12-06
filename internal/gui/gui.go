@@ -380,6 +380,15 @@ func (g *Gui) handleKeyEvent(ev *tcell.EventKey) {
 
 	debugLog("KeyEvent: key=%v rune=%q mod=%v", key, r, mod)
 
+	// CRITICAL: Bypass Ctrl+R immediately to shell's history search
+	// Must happen BEFORE chord handler to avoid timeout delay
+	if key == tcell.KeyCtrlR {
+		debugLog("  -> Ctrl+R: bypassing chord handler, forwarding to shell")
+		g.forwardKeyToPTY(key, r, mod)
+		g.Refresh()
+		return
+	}
+
 	// Handle direct keybindings (Shift+Arrow for tab navigation)
 	if g.handleDirectKeybinding(ev) {
 		debugLog("  -> handled by direct keybinding")

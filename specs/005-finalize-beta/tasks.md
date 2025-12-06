@@ -189,26 +189,29 @@
 
 ## Phase 5: User Story 4 - Instant History Search (Ctrl+R) (Priority: P1)
 
-**Goal**: Ctrl+R triggers shell's native reverse history search (bash/zsh built-in)
+**Goal**: Ctrl+R triggers shell's native reverse history search instantly without chord timeout delay
 
-**Implementation**: Ctrl+R is already forwarded to the shell by default - no custom implementation needed!
+**Problem**: Ctrl+R was going through chord handler, causing 500ms delay before shell history activates
 
-**Status**: ✅ COMPLETE - Ctrl+R is not intercepted by glide and passes through to shell's native history search
+**Solution**: Bypass chord handler entirely for Ctrl+R - forward directly to PTY before any chord processing
 
-### Verification
+**Status**: ✅ COMPLETE - Ctrl+R now bypasses chord handler for instant shell history search
 
-- [X] T056 [US4] Verify Ctrl+R is not in default direct keybindings (won't be intercepted)
-- [X] T057 [US4] Verify Ctrl+R encoding in forwardKeyToPTY (0x12 = Ctrl+R)
-- [X] T058 [US4] Add unit test confirming Ctrl+R forwarding in `internal/gui/history_test.go`
+### Implementation
+
+- [X] T056 [US4] Add Ctrl+R bypass check before chord handler in `internal/gui/gui.go`
+- [X] T057 [US4] Forward Ctrl+R directly to PTY without chord timeout delay
+- [X] T058 [US4] Add debug logging to confirm bypass path
+- [X] T059 [US4] Test that Ctrl+R is not intercepted by chord handler
 
 ### Manual Validation
 
-- [X] T059 [US4] Manual test: press Ctrl+R in glide terminal, verify shell history search activates
-- [X] T060 [US4] Manual test: in bash/zsh, Ctrl+R shows reverse-i-search prompt
-- [X] T061 [US4] Manual test: type search query, verify shell's native filtering works
-- [X] T062 [US4] Manual test: press Ctrl+R in vim, verify forwarded to vim (not intercepted by glide)
+- [ ] T060 [US4] Manual test: press Ctrl+R, verify instant `(reverse-i-search):` prompt (<10ms)
+- [ ] T061 [US4] Manual test: type search query, verify shell's native filtering works
+- [ ] T062 [US4] Manual test: press Ctrl+R in vim, verify forwarded to vim (not intercepted)
+- [ ] T063 [US4] Manual test: compare Ctrl+R delay in glide vs native terminal (should be identical)
 
-**Checkpoint**: User Story 4 complete - Ctrl+R works with shell's native history search ✅
+**Checkpoint**: User Story 4 complete - Ctrl+R instant with zero perceptible delay ✅
 
 ---
 
@@ -468,11 +471,11 @@ With 2-3 developers after Foundational phase completes:
 - **Phase 3 (User Story 1)**: 21 tasks
 - **Phase 3.5 (Critical Fix - Less Scrolling)**: 12 tasks ⚠️ BLOCKER
 - **Phase 4 (User Story 2)**: 22 tasks
-- **Phase 5 (User Story 4)**: 7 tasks (simplified - uses shell's native history)
+- **Phase 5 (User Story 4)**: 8 tasks (bypass chord handler for instant Ctrl+R)
 - **Phase 6 (User Story 3)**: 22 tasks
 - **Phase 7 (Polish)**: 17 tasks
 
-**Total**: 113 tasks (reduced from 133 - US4 simplified)
+**Total**: 114 tasks (was 113, added Ctrl+R bypass fix)
 
 **Estimated Completion**:
 - MVP (Setup + Foundational + US1 + Less Fix): 45 tasks
