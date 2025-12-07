@@ -1,6 +1,7 @@
 package terminal
 
 import (
+	"io"
 	"sync"
 
 	"github.com/gdamore/tcell/v2"
@@ -43,6 +44,9 @@ type Terminal struct {
 
 	// Parser state
 	parser *ANSIParser
+
+	// Response writer for sending replies to the PTY (e.g., CSI 18 t)
+	responseWriter io.Writer
 }
 
 // Position represents a position in terminal coordinates.
@@ -67,6 +71,21 @@ func NewTerminal(width, height int, scrollbackLines int) *Terminal {
 	}
 	t.parser = NewANSIParser(t)
 	return t
+}
+
+// SetResponseWriter sets the writer for sending responses to the PTY.
+// This is used for terminal queries like CSI 18 t (report window size).
+func (t *Terminal) SetResponseWriter(w io.Writer) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.responseWriter = w
+}
+
+// sendResponse sends a response to the PTY if a response writer is set.
+func (t *Terminal) sendResponse(response string) {
+	if t.responseWriter != nil {
+		t.responseWriter.Write([]byte(response))
+	}
 }
 
 // Size returns the terminal dimensions.

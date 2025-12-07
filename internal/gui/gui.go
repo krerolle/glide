@@ -314,6 +314,9 @@ func (g *Gui) RestoreSession() error {
 			return err
 		}
 
+		// Connect terminal response writer to PTY for CSI queries (e.g., fzf --height)
+		term.SetResponseWriter(p)
+
 		p.Resize(uint16(termHeight), uint16(width))
 		tab.SetPTY(p)
 
@@ -865,6 +868,9 @@ func (g *Gui) createNewTab() error {
 		delete(g.terminals, tab.ID)
 		return fmt.Errorf("failed to create PTY: %w", err)
 	}
+
+	// Connect terminal response writer to PTY for CSI queries (e.g., fzf --height)
+	term.SetResponseWriter(p)
 
 	p.Resize(uint16(termHeight), uint16(width))
 	tab.SetPTY(p)

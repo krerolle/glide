@@ -1,6 +1,7 @@
 package terminal
 
 import (
+	"fmt"
 	"strconv"
 	"unicode/utf8"
 )
@@ -340,6 +341,12 @@ func (p *ANSIParser) executeCSI(final byte) {
 		if p.terminal.cursor.Col < 0 {
 			p.terminal.cursor.Col = 0
 		}
+	case 't': // XTWINOPS - Window manipulation
+		p.handleWindowOps()
+	case 'n': // DSR - Device Status Report
+		p.handleDeviceStatusReport()
+	case 'c': // DA - Device Attributes
+		p.handleDeviceAttributes()
 	}
 }
 
@@ -421,4 +428,44 @@ func (p *ANSIParser) executeOSC() {
 	// Ps = 1: Set icon name
 	// Ps = 2: Set window title
 	p.oscData = ""
+}
+
+// handleWindowOps handles CSI t (XTWINOPS) window manipulation commands.
+// This is used by programs like fzf to query terminal size.
+func (p *ANSIParser) handleWindowOps() {
+	if len(p.params) == 0 {
+		return
+	}
+	op := p.params[0]
+	switch op {
+	case 18: // Report terminal size in characters
+		// Response: CSI 8 ; height ; width t
+		response := fmt.Sprintf("\x1b[8;%d;%dt", p.terminal.height, p.terminal.width)
+		p.terminal.sendResponse(response)
+	case 14: // Report window size in pixels (we fake it)
+		// Response: CSI 4 ; height ; width t
+		// Approximate pixels based on common 10x20 cell size
+		response := fmt.Sprintf("\x1b[4;%d;%dt", p.terminal.height*20, p.terminal.width*10)
+		p.terminal.sendResponse(response)
+	}
+}
+
+// handleDeviceStatusReport handles CSI n (DSR) commands.
+func (p *ANSIParser) handleDeviceStatusReport() {
+	if len(p.params) == 0 {
+		return
+	}
+	switch p.params[0] {
+	case 5: // Status report - respond "OK"
+		p.terminal.sendResponse("\x1b[0n")
+	case 6: // Cursor position report
+		response := fmt.Sprintf("\x1b[%d;%dR", p.terminal.cursor.Row+1, p.terminal.cursor.Col+1)
+		p.terminal.sendResponse(response)
+	}
+}
+
+// handleDeviceAttributes handles CSI c (DA) commands.
+func (p *ANSIParser) handleDeviceAttributes() {
+	// Respond as VT100 with advanced video option
+	p.terminal.sendResponse("\x1b[?1;2c")
 }
