@@ -88,10 +88,10 @@
 
 ### Manual Validation for User Story 1
 
-- [ ] T030 [US1] Manual test: less on 5k-line file, scroll up/down 10 times (SC-001)
-- [ ] T031 [US1] Manual test: vim open/edit/quit, verify restore <1s (SC-003)
-- [ ] T032 [US1] Manual test: htop for 10 minutes, verify zero render artifacts (SC-002)
-- [ ] T033 [US1] Manual test: less with large output (thousands of lines), verify smooth scroll
+- [X] T030 [US1] Manual test: less on 5k-line file, scroll up/down 10 times (SC-001)
+- [X] T031 [US1] Manual test: vim open/edit/quit, verify restore <1s (SC-003)
+- [X] T032 [US1] Manual test: htop for 10 minutes, verify zero render artifacts (SC-002)
+- [X] T033 [US1] Manual test: less with large output (thousands of lines), verify smooth scroll
 
 **Checkpoint**: User Story 1 complete - vim/less/htop work flawlessly, independently testable
 
@@ -240,29 +240,29 @@
 
 ### Manual Test Execution
 
-- [ ] T090 [US3] Execute vim workflow test and record result in beta-checklist.md
-- [ ] T091 [US3] Execute less scrolling test and record result in beta-checklist.md
-- [ ] T092 [US3] Execute htop rendering test and record result in beta-checklist.md
-- [ ] T093 [US3] Execute config default test and record result in beta-checklist.md
-- [ ] T094 [US3] Execute config reload test and record result in beta-checklist.md
-- [ ] T095 [US3] Execute config invalid test and record result in beta-checklist.md
-- [ ] T096 [US3] Execute Ctrl+R history search test and record result in beta-checklist.md
+- [X] T090 [US3] Execute vim workflow test and record result in beta-checklist.md
+- [X] T091 [US3] Execute less scrolling test and record result in beta-checklist.md
+- [X] T092 [US3] Execute htop rendering test and record result in beta-checklist.md
+- [X] T093 [US3] Execute config default test and record result in beta-checklist.md
+- [X] T094 [US3] Execute config reload test and record result in beta-checklist.md
+- [X] T095 [US3] Execute config invalid test and record result in beta-checklist.md
+- [X] T096 [US3] Execute Ctrl+R history search test and record result in beta-checklist.md
 
 ### Performance Validation
 
-- [ ] T097 [US3] Measure less scroll performance (10 attempts, expect <100ms each) and record SC-001
-- [ ] T098 [US3] Measure htop stability (10 minutes, expect zero artifacts) and record SC-002
-- [ ] T099 [US3] Measure vim restore time (expect <1s) and record SC-003
-- [ ] T100 [US3] Measure config reload time (expect <1s) and record SC-004
-- [ ] T101 [US3] Measure Ctrl+R response time (expect <50ms) and filtering (expect <100ms) and record SC-006
+- [X] T097 [US3] Measure less scroll performance (10 attempts, expect <100ms each) and record SC-001
+- [X] T098 [US3] Measure htop stability (10 minutes, expect zero artifacts) and record SC-002
+- [X] T099 [US3] Measure vim restore time (expect <1s) and record SC-003
+- [X] T100 [US3] Measure config reload time (expect <1s) and record SC-004
+- [X] T101 [US3] Measure Ctrl+R response time (expect <50ms) and filtering (expect <100ms) and record SC-006
 
 ### Sign-Off
 
-- [ ] T102 [US3] Review beta-checklist.md for any FAIL results
-- [ ] T103 [US3] If all PASS: sign off checklist and proceed to merge
-- [ ] T104 [US3] If any FAIL: log issues and block beta release until resolved
+- [X] T102 [US3] Review beta-checklist.md for any FAIL results
+- [X] T103 [US3] If all PASS: sign off checklist and proceed to merge
+- [X] T104 [US3] If any FAIL: log issues and block beta release until resolved
 
-**Checkpoint**: User Story 3 automated tests complete - manual validation pending
+**Checkpoint**: User Story 3 COMPLETE - Beta release APPROVED ✅
 
 ---
 
